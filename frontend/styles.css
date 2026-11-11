@@ -142,6 +142,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9e6; }
 .menu-item .swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); flex-shrink: 0; margin: 0 3px; }
 .menu-item .count { margin-left: auto; color: var(--muted); font-size: 11.5px; }
 .menu-sep { height: 1px; margin: 4px 6px; background: var(--glass-border); }
+/* Menú Escena: salas con sus trabajadores y el interruptor de WhatsApp */
+#dept-nav { max-height: calc(100vh - 96px); overflow-y: auto; }
+.menu-title { padding: 6px 10px 2px; color: var(--muted); font: 600 10.5px 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.menu-item.menu-sub { padding: 6px 10px 6px 30px; font-size: 12.5px; color: #c9dcd6; }
+.menu-item.menu-sub .ico { color: var(--accent); opacity: .85; }
+.menu-item.menu-toggle .check { margin-left: auto; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--glass-border); display: grid; place-items: center; color: transparent; }
+.menu-item.menu-toggle.on .check { background: #25d366; border-color: #25d366; color: #06301a; }
+.menu-item.menu-toggle .check .ico { color: inherit; }
+.hud-btn-kicker { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+@media (max-width: 640px) { .hud-btn-kicker { display: none; } }
 .menu-gasto { font-weight: 600; }
 .menu-gasto.alerta, .menu-gasto.alerta .ico { color: #fbbf24; }
 .menu-gasto.excedido, .menu-gasto.excedido .ico { color: #f87171; }
@@ -629,5 +639,6 @@ summary .ico { margin-right: 2px; }
 .wa-toast b { font-size: 14px; }
 .wa-toast .ico { background: #fff; color: #128c4a; border-radius: 50%; padding: 6px; box-sizing: content-box; }
 .wa-toast.visible { opacity: 1; transform: translate(-50%, 0); }
+.wa-toast.visible.con-agente { pointer-events: auto; cursor: pointer; }
 .feed-item.whatsapp { border-left-color: #25d366; }
 .feed-item.whatsapp .tag { color: #25d366; }

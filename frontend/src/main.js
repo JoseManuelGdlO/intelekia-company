@@ -312,38 +312,72 @@ function showMailInFeed(item) {
 }
 
 // --- Aviso: llegó un mensaje por WhatsApp (solo cuándo y para quién; nunca el texto) ---
-let waCursor = null; // null = aún no se lee: lo que ya había no se anuncia
+// Se pide la lista reciente completa (máx. 20) porque un aviso llega primero sin trabajador
+// y segundos después la recepción dice a quién se lo pasó.
+const waVistos = new Map(); // id → agentId (null mientras la recepción lo lee)
+let waPrimera = true;
 let waToastTimer = null;
+let waToastAgente = null;
+const FRASES_WA = ['¡Me llegó un WhatsApp! Ya lo veo.', 'WhatsApp del jefe… voy.', 'Dejo el café: llegó un WhatsApp.', '¿Para mí? Ok, lo atiendo.', 'Recibido. Manos a la obra.'];
+
+function mostrarToastWa(agentId) {
+  const toast = document.getElementById('wa-toast');
+  const para = agentId ? labelOf(agentId) : null;
+  waToastAgente = agentId || null;
+  toast.querySelector('.wa-toast-para').textContent = para ? `Para ${para} · clic para abrir` : 'La recepción lo está leyendo…';
+  toast.classList.toggle('con-agente', Boolean(agentId));
+  toast.classList.add('visible');
+  clearTimeout(waToastTimer);
+  waToastTimer = setTimeout(() => toast.classList.remove('visible'), agentId ? 9000 : 7000);
+}
+
+function avisoWaEnFeed(agentId) {
+  const para = agentId ? labelOf(agentId) : null;
+  const feed = document.getElementById('feed');
+  const node = document.createElement('div');
+  node.className = 'feed-item whatsapp';
+  node.innerHTML = '<span class="tag">WhatsApp</span><div class="who"></div>';
+  node.querySelector('.who').insertAdjacentHTML('beforeend', icon('message-circle', { size: 13 }));
+  node.querySelector('.who').append(` Nuevo mensaje${para ? ` para ${para}` : ''}`);
+  feed.prepend(node);
+  while (feed.children.length > FEED_MAX) feed.lastElementChild.remove();
+  setTimeout(() => node.classList.add('fade'), 12000);
+  setTimeout(() => node.remove(), 12600);
+}
+
+/** Ya se sabe quién contesta: la cámara va con ese trabajador y él lo dice en un globo. */
+function atenderWhatsapp(agentId) {
+  mostrarToastWa(agentId);
+  avisoWaEnFeed(agentId);
+  if (!escenas || !escenas.seguirWhatsapp()) return;
+  escenas.enfocarTrabajador(agentId, { porWhatsapp: true });
+  setTimeout(() => scene?.say(agentId, FRASES_WA[Math.floor(Math.random() * FRASES_WA.length)], { ms: 5500 }), 1300);
+}
+
 async function revisarWhatsapp() {
   let avisos;
   try {
-    avisos = await fetchAvisosWhatsapp(waCursor);
+    avisos = await fetchAvisosWhatsapp();
   } catch {
     return; // sin canal de WhatsApp o sin conexión: no pasa nada
   }
-  const primera = waCursor === null;
-  if (avisos.length) waCursor = avisos[0].fecha;
-  else if (primera) waCursor = new Date(0).toISOString();
-  if (primera) return;
+  const primera = waPrimera;
+  waPrimera = false;
   avisos.slice().reverse().forEach((a) => {
-    const para = a.agentId ? labelOf(a.agentId) : null;
-    const toast = document.getElementById('wa-toast');
-    toast.querySelector('.wa-toast-para').textContent = para ? `Para ${para}` : 'La recepción lo está leyendo…';
-    toast.classList.add('visible');
-    clearTimeout(waToastTimer);
-    waToastTimer = setTimeout(() => toast.classList.remove('visible'), 7000);
-    const feed = document.getElementById('feed');
-    const node = document.createElement('div');
-    node.className = 'feed-item whatsapp';
-    node.innerHTML = '<span class="tag">WhatsApp</span><div class="who"></div>';
-    node.querySelector('.who').insertAdjacentHTML('beforeend', icon('message-circle', { size: 13 }));
-    node.querySelector('.who').append(` Nuevo mensaje${para ? ` para ${para}` : ''}`);
-    feed.prepend(node);
-    while (feed.children.length > FEED_MAX) feed.lastElementChild.remove();
-    setTimeout(() => node.classList.add('fade'), 12000);
-    setTimeout(() => node.remove(), 12600);
+    if (!a?.id) return;
+    const conocido = waVistos.has(a.id);
+    const antes = waVistos.get(a.id);
+    waVistos.set(a.id, a.agentId || null);
+    if (primera) return; // lo que ya había al abrir la oficina no se anuncia
+    if (a.agentId && !antes) atenderWhatsapp(a.agentId);
+    else if (!conocido) mostrarToastWa(null);
   });
+  if (waVistos.size > 100) [...waVistos.keys()].slice(0, waVistos.size - 100).forEach((k) => waVistos.delete(k));
 }
+
+document.getElementById('wa-toast').addEventListener('click', () => {
+  if (waToastAgente) abrirTrabajador(waToastAgente);
+});
 
 const correoBandeja = createCorreoBandeja({ labelOf, onCorreo: showMailInFeed });
 const aprobacionesBandeja = createAprobacionesBandeja({ labelOf });
@@ -425,49 +459,153 @@ async function refreshStatus() {
   }
 }
 
-function buildDepartmentNav(departments) {
+// --- Menú "Escena": qué se ve en la oficina ---
+const AUTO_MS = 14000;
+const WA_PAUSA_MS = 25000;
+let escenas = null;
+
+function crearMenuEscenas(departments) {
   const nav = document.getElementById('dept-nav');
   nav.innerHTML = '';
   const label = document.getElementById('vista-label');
-  const elegir = (item, texto) => {
-    nav.querySelectorAll('.menu-item').forEach((b) => b.classList.toggle('active', b === item));
-    label.textContent = texto;
+  let autoTimer = null;
+  let autoPaso = 0;
+
+  const item = (html, { clase = '', titulo = '' } = {}) => {
+    const b = document.createElement('button');
+    b.className = `menu-item ${clase}`.trim();
+    b.setAttribute('role', 'menuitem');
+    if (titulo) b.title = titulo;
+    b.innerHTML = html;
+    nav.appendChild(b);
+    return b;
   };
+  const sep = () => nav.appendChild(Object.assign(document.createElement('div'), { className: 'menu-sep' }));
+  const encabezado = (t) => nav.appendChild(Object.assign(document.createElement('div'), { className: 'menu-title', textContent: t }));
 
-  const overview = document.createElement('button');
-  overview.className = 'menu-item active';
-  overview.setAttribute('role', 'menuitem');
-  overview.innerHTML = `${icon('layout-grid')}<span>Vista general</span>`;
-  overview.addEventListener('click', () => {
-    scene.focusOverview();
-    elegir(overview, 'Vista general');
-  });
-  const paseo = document.createElement('button');
-  paseo.className = 'menu-item';
-  paseo.setAttribute('role', 'menuitem');
-  paseo.title = 'La cámara camina por los pasillos y se asoma a cada sala. Clic en la oficina para detenerlo.';
-  paseo.innerHTML = `${icon('footprints')}<span>Recorrido virtual</span>`;
-  paseo.addEventListener('click', () => {
-    scene.startWalk();
-    elegir(paseo, 'Recorrido virtual');
-  });
-  nav.append(overview, paseo, Object.assign(document.createElement('div'), { className: 'menu-sep' }));
+  function marcar(activo, texto) {
+    nav.querySelectorAll('.menu-item:not(.menu-toggle)').forEach((b) => b.classList.toggle('active', b === activo));
+    label.textContent = texto;
+  }
+  function pararAuto() {
+    clearTimeout(autoTimer);
+    autoTimer = null;
+  }
 
+  const general = item(`${icon('layout-grid')}<span>Vista general</span>`);
+  const verGeneral = () => { pararAuto(); scene.focusOverview(); marcar(general, 'Vista general'); };
+  general.addEventListener('click', verGeneral);
+
+  const paseo = item(`${icon('footprints')}<span>Recorrido virtual</span>`, { titulo: 'La cámara camina por los pasillos y se asoma a cada sala. Clic en la oficina para detenerlo.' });
+  paseo.addEventListener('click', () => { pararAuto(); scene.startWalk(); marcar(paseo, 'Recorrido virtual'); });
+
+  const autoItem = item(`${icon('shuffle')}<span>Automático</span><span class="count">como en la TV</span>`, { titulo: 'Cambia sola de escena: oficina, cada sala y trabajadores. Clic en la oficina para detenerla.' });
+
+  sep();
+  encabezado('Salas y trabajadores');
+  const deptItems = [];
+  const agenteItems = {};
   departments.forEach((department, index) => {
-    const item = document.createElement('button');
-    item.className = 'menu-item';
-    item.setAttribute('role', 'menuitem');
-    item.style.setProperty('--accent', hex(themeFor(department.id, index).accent));
-    item.innerHTML = '<span class="swatch"></span><span class="label"></span><span class="count"></span>';
-    item.querySelector('.label').textContent = department.label;
+    const accent = hex(themeFor(department.id, index).accent);
+    const d = item('<span class="swatch"></span><span class="label"></span><span class="count"></span>');
+    d.style.setProperty('--accent', accent);
+    d.querySelector('.label').textContent = department.label;
     const n = department.agents.length;
-    item.querySelector('.count').textContent = `${n} agente${n === 1 ? '' : 's'}`;
-    item.addEventListener('click', () => {
-      scene.focusDepartment(department.id);
-      elegir(item, department.label);
+    d.querySelector('.count').textContent = `${n} agente${n === 1 ? '' : 's'}`;
+    d.addEventListener('click', () => { pararAuto(); scene.focusDepartment(department.id); marcar(d, department.label); });
+    deptItems.push(department);
+    department.agents.forEach((agent) => {
+      const a = item(`${icon('user', { size: 14 })}<span class="label"></span>`, { clase: 'menu-sub' });
+      a.style.setProperty('--accent', accent);
+      a.querySelector('.label').textContent = agent.label;
+      a.addEventListener('click', () => { pararAuto(); enfocarTrabajador(agent.id); });
+      agenteItems[agent.id] = a;
     });
-    nav.appendChild(item);
   });
+
+  sep();
+  const CLAVE_WA = 'oficina-seguir-whatsapp';
+  let seguirWa = true;
+  try { seguirWa = localStorage.getItem(CLAVE_WA) !== '0'; } catch { /* sin almacenamiento */ }
+  const waItem = item(`${icon('message-circle')}<span>Ir con quien recibe un WhatsApp</span><span class="check">${icon('check', { size: 15 })}</span>`, { clase: 'menu-toggle', titulo: 'Cuando llega un WhatsApp, la cámara va con el trabajador que lo va a contestar.' });
+  waItem.setAttribute('role', 'menuitemcheckbox');
+  const pintarWa = () => { waItem.classList.toggle('on', seguirWa); waItem.setAttribute('aria-checked', String(seguirWa)); };
+  waItem.addEventListener('click', () => {
+    seguirWa = !seguirWa;
+    try { localStorage.setItem(CLAVE_WA, seguirWa ? '1' : '0'); } catch { /* sin almacenamiento */ }
+    pintarWa();
+  });
+  pintarWa();
+
+  function enfocarTrabajador(agentId, { porWhatsapp = false } = {}) {
+    if (!agenteItems[agentId]) return;
+    scene.focusAgent(agentId);
+    const texto = porWhatsapp ? `WhatsApp · ${labelOf(agentId)}` : labelOf(agentId);
+    if (porWhatsapp && autoTimer) {
+      // En automático: se queda con quien recibió el mensaje un rato y luego sigue.
+      label.textContent = texto;
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(siguientePaso, WA_PAUSA_MS);
+      return;
+    }
+    marcar(agenteItems[agentId], texto);
+  }
+
+  // Automático: general → cada sala → un trabajador al azar → …
+  function siguientePaso() {
+    const pasos = deptItems.length + 2;
+    const paso = autoPaso % pasos;
+    autoPaso += 1;
+    if (paso === 0) {
+      scene.focusOverview();
+      label.textContent = 'Automático · General';
+    } else if (paso <= deptItems.length) {
+      const department = deptItems[paso - 1];
+      scene.focusDepartment(department.id);
+      label.textContent = `Automático · ${department.label}`;
+    } else {
+      const todos = departments.flatMap((d) => d.agents);
+      const a = todos[Math.floor(Math.random() * todos.length)];
+      if (a) {
+        scene.focusAgent(a.id);
+        label.textContent = `Automático · ${a.label}`;
+      }
+    }
+    autoTimer = setTimeout(siguientePaso, AUTO_MS);
+  }
+  autoItem.addEventListener('click', () => {
+    pararAuto();
+    marcar(autoItem, 'Automático');
+    autoPaso = 0;
+    siguientePaso();
+  });
+  // Tocar o arrastrar la oficina detiene el automático (la cámara se queda donde está).
+  document.getElementById('scene-container').addEventListener('pointerdown', () => {
+    if (!autoTimer) return;
+    pararAuto();
+    marcar(null, 'Vista libre');
+  });
+
+  return {
+    enfocarTrabajador,
+    verGeneral,
+    seguirWhatsapp: () => seguirWa,
+    marcarTrabajador: (id) => {
+      pararAuto();
+      if (agenteItems[id]) marcar(agenteItems[id], labelOf(id));
+    },
+  };
+}
+
+/** Abre el panel de un trabajador (clic en la oficina o en el aviso de WhatsApp). */
+function abrirTrabajador(agentId) {
+  escenas?.marcarTrabajador(agentId);
+  scene.setSelected(agentId);
+  scene.focusAgent(agentId);
+  panel.open(agentId, agentLabels[agentId] || agentId, latestStatus[agentId], agentAccents[agentId]);
+  seguirTeam(agentId);
+  seguirActividad(agentId);
+  mostrarRevisionesPR(agentId);
 }
 
 document.getElementById('com-btn').addEventListener('click', () => comunicacionEditor.open());
@@ -496,17 +634,10 @@ async function bootstrap() {
     container: document.getElementById('scene-container'),
     departments,
     // Al tocar la oficina durante el recorrido virtual, vuelve a la vista general.
-    onWalkStopped: () => document.querySelector('#dept-nav .menu-item')?.click(),
-    onAgentClick: (agentId) => {
-      scene.setSelected(agentId);
-      scene.focusAgent(agentId);
-      panel.open(agentId, agentLabels[agentId] || agentId, latestStatus[agentId], agentAccents[agentId]);
-      seguirTeam(agentId);
-      seguirActividad(agentId);
-      mostrarRevisionesPR(agentId);
-    },
+    onWalkStopped: () => escenas?.verGeneral(),
+    onAgentClick: (agentId) => abrirTrabajador(agentId),
   });
-  buildDepartmentNav(departments);
+  escenas = crearMenuEscenas(departments);
 
   await refreshStatus();
   setInterval(refreshStatus, POLL_INTERVAL_MS);
