@@ -100,6 +100,20 @@ test('desarrollo tiene al Revisor de PRs con ciclo corto y silencioso', () => {
   assert.equal(revisor.deps.rolePath, path.join('/fake/root', 'departamentos', 'desarrollo', 'agentes', 'revisor-prs.md'));
 });
 
+test('desarrollo tiene al Monitor de Servidor con ciclo de 30 min, silencioso y deps por conectar', () => {
+  const dev = build().find((d) => d.id === 'desarrollo');
+  const monitor = dev.agents[1];
+  assert.equal(monitor.id, 'monitor-servidor');
+  assert.equal(monitor.module, require('../agents/monitorServidor'));
+  assert.equal(monitor.cicloHoras, 0.5);
+  assert.equal(monitor.cicloSilencioso, true);
+  assert.equal(monitor.deps.hostinger, null);
+  assert.equal(monitor.deps.whatsapp, null);
+  assert.deepEqual(monitor.deps.urls, []);
+  assert.equal(monitor.deps.estadoPath, path.join('/fake/root', 'backend', 'state', 'servidor-estado.json'));
+  assert.equal(monitor.deps.rolePath, path.join('/fake/root', 'departamentos', 'desarrollo', 'agentes', 'monitor-servidor.md'));
+});
+
 test('marketing tiene a Respuestas en Redes con ciclo de ~10 min, silencioso y deps por conectar', () => {
   const agente = build().find((d) => d.id === 'marketing').agents.find((a) => a.id === 'respuestas-redes');
   assert.equal(agente.label, 'Respuestas en Redes');

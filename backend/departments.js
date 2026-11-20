@@ -7,6 +7,7 @@ const seguimientoCRM = require('./agents/seguimientoCRM');
 const cotizador = require('./agents/cotizador');
 const pm = require('./agents/pm');
 const revisorPRs = require('./agents/revisorPRs');
+const monitorServidor = require('./agents/monitorServidor');
 
 function buildDepartments({ rootDir, config, createChatCompletion }) {
   const CONTEXT_PATH = path.join(rootDir, 'CONTEXTO-INTELEKIA.md');
@@ -151,6 +152,26 @@ function buildDepartments({ rootDir, config, createChatCompletion }) {
             // server.js conecta aquí el acceso al plugin de GitHub (lib/githubPlugin.js).
             github: null,
             diasRecientes: config.revisorPrsDias,
+            ...shared,
+          },
+        },
+        {
+          id: 'monitor-servidor',
+          label: 'Monitor de Servidor',
+          cicloHoras: 0.5, // cada 30 min: revisa HTTP y el VPS de Hostinger (editable en la app)
+          cicloSilencioso: true,
+          module: monitorServidor,
+          deps: {
+            contextPath: CONTEXT_PATH,
+            rolePath: path.join(DESARROLLO_DIR, 'agentes', 'monitor-servidor.md'),
+            estadoPath: path.join(rootDir, 'backend', 'state', 'servidor-estado.json'),
+            urls: config.servidorUrls || [],
+            whatsappPermitidos: config.whatsapp?.permitidos,
+            plantillaAlerta: config.whatsapp?.plantillaAlerta,
+            plantillaIdioma: config.whatsapp?.plantillaIdioma,
+            // server.js conecta aquí el cliente de Hostinger y el canal de WhatsApp.
+            hostinger: null,
+            whatsapp: null,
             ...shared,
           },
         },
