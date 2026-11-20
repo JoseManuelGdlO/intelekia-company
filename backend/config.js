@@ -27,6 +27,13 @@ function loadConfig(env = process.env) {
     githubOwner: env.GITHUB_OWNER || '',
     // Solo revisa PRs creados en los últimos N días (0 = también el histórico).
     revisorPrsDias: diasValidos(env.REVISOR_PRS_DIAS, 7),
+    // Monitor de Servidor: VPS de Hostinger a vigilar (token de la API generado en hPanel).
+    hostinger: {
+      apiToken: env.HOSTINGER_API_TOKEN || '',
+      vpsId: env.HOSTINGER_VPS_ID || '',
+    },
+    // URLs que el Monitor de Servidor revisa por HTTP (separadas por coma).
+    servidorUrls: list(env.SERVIDOR_URLS || ''),
     // Respuestas en Redes: Graph API de Meta (token de página de larga duración).
     meta: {
       pageToken: env.META_PAGE_TOKEN || '',
@@ -50,6 +57,7 @@ function loadConfig(env = process.env) {
       appSecret: env.WHATSAPP_APP_SECRET || '',
       permitidos: list(env.WHATSAPP_PERMITIDOS || '').map(normalizarNumero).filter(Boolean),
       plantillaAviso: env.WHATSAPP_PLANTILLA_AVISO || '',
+      plantillaAlerta: env.WHATSAPP_PLANTILLA_ALERTA || '',
       plantillaIdioma: env.WHATSAPP_PLANTILLA_IDIOMA || 'es_MX',
       apiVersion: env.WHATSAPP_API_VERSION || 'v21.0',
       voz: env.WHATSAPP_VOZ || 'alloy',

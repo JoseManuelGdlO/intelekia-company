@@ -58,7 +58,7 @@ test('loadConfig lee la configuración de WhatsApp', () => {
   });
   assert.deepEqual(c.whatsapp, {
     token: 't', phoneNumberId: 'p', verifyToken: 'v', appSecret: 's',
-    permitidos: ['528710000000', '528719999999'], plantillaAviso: 'aviso', plantillaIdioma: 'es_MX', apiVersion: 'v21.0', voz: 'alloy',
+    permitidos: ['528710000000', '528719999999'], plantillaAviso: 'aviso', plantillaAlerta: '', plantillaIdioma: 'es_MX', apiVersion: 'v21.0', voz: 'alloy',
     webhookPort: 3100,
   });
   assert.deepEqual(loadConfig({}).whatsapp.permitidos, []);
@@ -69,4 +69,17 @@ test('loadConfig lee el usuario y contraseña de la oficina', () => {
   assert.deepEqual(loadConfig({ OFICINA_USUARIO: 'jose', OFICINA_PASSWORD: 'x' }).acceso, { usuario: 'jose', password: 'x', tvUsuario: '', tvPassword: '' });
   assert.deepEqual(loadConfig({}).acceso, { usuario: '', password: '', tvUsuario: '', tvPassword: '' });
   assert.deepEqual(loadConfig({ OFICINA_TV_USUARIO: 'tele', OFICINA_TV_PASSWORD: 'y' }).acceso, { usuario: '', password: '', tvUsuario: 'tele', tvPassword: 'y' });
+});
+
+test('loadConfig lee la configuración de Hostinger y las URLs del servidor', () => {
+  const c = loadConfig({ HOSTINGER_API_TOKEN: 't', HOSTINGER_VPS_ID: '123', SERVIDOR_URLS: 'https://a.com, https://b.com' });
+  assert.deepEqual(c.hostinger, { apiToken: 't', vpsId: '123' });
+  assert.deepEqual(c.servidorUrls, ['https://a.com', 'https://b.com']);
+  assert.deepEqual(loadConfig({}).hostinger, { apiToken: '', vpsId: '' });
+  assert.deepEqual(loadConfig({}).servidorUrls, []);
+});
+
+test('loadConfig lee WHATSAPP_PLANTILLA_ALERTA', () => {
+  assert.equal(loadConfig({ WHATSAPP_PLANTILLA_ALERTA: 'alerta_servidor' }).whatsapp.plantillaAlerta, 'alerta_servidor');
+  assert.equal(loadConfig({}).whatsapp.plantillaAlerta, '');
 });
