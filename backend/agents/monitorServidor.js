@@ -67,16 +67,16 @@ async function runCycle({
     const resultados = await chequearUrls(urls, { fetchImpl, timeoutMs });
     for (const url of urls) {
       const { ok, detalle } = resultados[url];
-      const { transicion } = store.registrar(claveUrl(url), { ok, detalle });
-      if (transicion !== 'sin_cambio') cambios.push({ clave: claveUrl(url), ok, detalle, transicion });
+      const { transicion, actual } = store.registrar(claveUrl(url), { ok, detalle });
+      if (transicion !== 'sin_cambio' || (!actual.ok && !actual.avisado)) cambios.push({ clave: claveUrl(url), ok, detalle, transicion });
     }
   }
 
   if (hostinger) {
     const resultado = await chequearVps(hostinger);
     if (!resultado.omitido) {
-      const { transicion } = store.registrar(CLAVE_VPS, { ok: resultado.ok, detalle: resultado.detalle });
-      if (transicion !== 'sin_cambio') cambios.push({ clave: CLAVE_VPS, ok: resultado.ok, detalle: resultado.detalle, transicion });
+      const { transicion, actual } = store.registrar(CLAVE_VPS, { ok: resultado.ok, detalle: resultado.detalle });
+      if (transicion !== 'sin_cambio' || (!actual.ok && !actual.avisado)) cambios.push({ clave: CLAVE_VPS, ok: resultado.ok, detalle: resultado.detalle, transicion });
     }
   }
 

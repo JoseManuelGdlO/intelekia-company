@@ -132,6 +132,52 @@ test('si enviarPlantilla falla, el ciclo no truena y el cambio queda registrado 
   assert.deepEqual(enviados, []);
 });
 
+test('si el envío de WhatsApp falla, el siguiente ciclo reintenta aunque siga sin_cambio', async () => {
+  const estadoPath = tmpFile();
+  const enviados = [];
+  let intentos = 0;
+  const fetchImpl = async () => ({ ok: false, status: 500 });
+  const whatsapp = {
+    enviarPlantilla: async (to, nombre, idioma, params) => {
+      intentos += 1;
+      throw new Error('WhatsApp: Número inválido');
+    },
+  };
+  const deps = {
+    estadoPath, urls: ['https://x.com'], fetchImpl,
+    whatsapp, whatsappPermitidos: ['528710000000'], plantillaAlerta: 'alerta', plantillaIdioma: 'es_MX',
+  };
+
+  const r1 = await runCycle(deps); // nuevo_problema: intenta y falla
+  assert.equal(r1.cambios[0].transicion, 'nuevo_problema');
+  assert.equal(intentos, 1);
+  assert.deepEqual(enviados, []);
+
+  const r2 = await runCycle(deps); // sigue mal (sin_cambio), pero nunca se avisó: debe reintentar
+  assert.equal(r2.cambios.length, 1);
+  assert.equal(r2.cambios[0].transicion, 'sin_cambio');
+  assert.equal(intentos, 2, 'reintenta el envío de WhatsApp en el siguiente ciclo');
+  assert.deepEqual(enviados, []);
+});
+
+test('si el envío de WhatsApp ya tuvo éxito, un ciclo posterior sin cambios no reintenta', async () => {
+  const estadoPath = tmpFile();
+  const enviados = [];
+  const fetchImpl = async () => ({ ok: false, status: 500 });
+  const deps = {
+    estadoPath, urls: ['https://x.com'], fetchImpl,
+    whatsapp: fakeWhatsapp(enviados), whatsappPermitidos: ['528710000000'], plantillaAlerta: 'alerta', plantillaIdioma: 'es_MX',
+  };
+
+  const r1 = await runCycle(deps); // nuevo_problema: se avisa con éxito
+  assert.equal(r1.cambios[0].transicion, 'nuevo_problema');
+  assert.equal(enviados.length, 1);
+
+  const r2 = await runCycle(deps); // sigue mal (sin_cambio) pero ya se avisó: no debe reintentar
+  assert.equal(r2.cambios.length, 0);
+  assert.equal(enviados.length, 1, 'no reenvía porque el aviso anterior ya tuvo éxito');
+});
+
 test('describeSuccess resume omitido, sin cambios, problema y recuperado', () => {
   assert.deepEqual(describeSuccess({ omitido: true, motivo: 'x' }), { estatus: 'idle', ultimaAccion: 'No revisó el servidor: x', silencioso: true });
   assert.deepEqual(describeSuccess({ omitido: false, cambios: [] }), { estatus: 'idle', ultimaAccion: 'Servidor en línea, sin cambios', silencioso: true });
