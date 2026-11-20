@@ -56,7 +56,8 @@ async function runCycle({
   timeoutMs,
   now = () => new Date(),
 }) {
-  if (!urls.length && !hostinger) {
+  const hostingerConfigurado = Boolean(hostinger && hostinger.estado().ok);
+  if (!urls.length && !hostingerConfigurado) {
     return { omitido: true, motivo: 'Falta SERVIDOR_URLS o la configuración de Hostinger (HOSTINGER_API_TOKEN/HOSTINGER_VPS_ID)', cambios: [] };
   }
 
@@ -89,17 +90,27 @@ async function runCycle({
     }
   }
 
-  return { omitido: false, cambios };
+  const problemasActivos = Object.entries(store.listar())
+    .filter(([, v]) => !v.ok)
+    .map(([clave, v]) => ({ clave, ok: false, detalle: v.detalle }));
+
+  return { omitido: false, cambios, problemasActivos };
 }
 
 function describeSuccess(result) {
   if (result.omitido) return { estatus: 'idle', ultimaAccion: `No revisó el servidor: ${result.motivo}`, silencioso: true };
-  if (!result.cambios.length) return { estatus: 'idle', ultimaAccion: 'Servidor en línea, sin cambios', silencioso: true };
-  const problemas = result.cambios.filter((c) => !c.ok);
-  if (!problemas.length) {
-    return { estatus: 'idle', ultimaAccion: `Recuperado: ${result.cambios.map((c) => c.clave).join(', ')}` };
+  const vistos = new Set();
+  const problemas = [];
+  for (const c of [...result.cambios.filter((c) => !c.ok), ...(result.problemasActivos || [])]) {
+    if (vistos.has(c.clave)) continue;
+    vistos.add(c.clave);
+    problemas.push(c);
   }
-  return { estatus: 'listo_para_revision', ultimaAccion: `Problema: ${problemas.map((c) => `${c.clave} (${c.detalle})`).join('; ')}` };
+  if (problemas.length) {
+    return { estatus: 'listo_para_revision', ultimaAccion: `Problema: ${problemas.map((c) => `${c.clave} (${c.detalle})`).join('; ')}` };
+  }
+  if (!result.cambios.length) return { estatus: 'idle', ultimaAccion: 'Servidor en línea, sin cambios', silencioso: true };
+  return { estatus: 'idle', ultimaAccion: `Recuperado: ${result.cambios.map((c) => c.clave).join(', ')}` };
 }
 
 async function chat({ message, contextPath, rolePath, estadoPath, apiKey, model, createChatCompletion }) {

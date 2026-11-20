@@ -39,6 +39,14 @@ test('runCycle se omite sin URLs ni Hostinger configurado', async () => {
   assert.deepEqual(result.cambios, []);
 });
 
+test('runCycle se omite si Hostinger está presente pero sin configurar (no solo si falta el objeto)', async () => {
+  const hostinger = fakeHostinger({ configurado: false });
+  const result = await runCycle({ estadoPath: tmpFile(), urls: [], hostinger });
+  assert.equal(result.omitido, true);
+  assert.match(result.motivo, /SERVIDOR_URLS/);
+  assert.deepEqual(result.cambios, []);
+});
+
 test('primer chequeo OK no manda WhatsApp (transición nuevo_ok)', async () => {
   const enviados = [];
   const fetchImpl = async () => ({ ok: true, status: 200 });
@@ -176,6 +184,31 @@ test('si el envío de WhatsApp ya tuvo éxito, un ciclo posterior sin cambios no
   const r2 = await runCycle(deps); // sigue mal (sin_cambio) pero ya se avisó: no debe reintentar
   assert.equal(r2.cambios.length, 0);
   assert.equal(enviados.length, 1, 'no reenvía porque el aviso anterior ya tuvo éxito');
+});
+
+test('describeSuccess sigue reportando un problema activo ya avisado aunque el ciclo lo marque sin_cambio', async () => {
+  const estadoPath = tmpFile();
+  const enviados = [];
+  const fetchImpl = async () => ({ ok: false, status: 500 });
+  const deps = {
+    estadoPath, urls: ['https://x.com'], fetchImpl,
+    whatsapp: fakeWhatsapp(enviados), whatsappPermitidos: ['528710000000'], plantillaAlerta: 'alerta', plantillaIdioma: 'es_MX',
+  };
+
+  const r1 = await runCycle(deps); // nuevo_problema: se avisa con éxito (avisado=true)
+  assert.equal(r1.cambios[0].transicion, 'nuevo_problema');
+  assert.equal(enviados.length, 1);
+  const d1 = describeSuccess(r1);
+  assert.equal(d1.estatus, 'listo_para_revision');
+  assert.match(d1.ultimaAccion, /http:https:\/\/x\.com/);
+
+  const r2 = await runCycle(deps); // sigue mal (sin_cambio), ya avisado: excluido de cambios
+  assert.equal(r2.cambios.length, 0, 'el problema ya avisado no aparece en cambios de este ciclo');
+  assert.equal(enviados.length, 1, 'no reenvía porque ya se avisó con éxito');
+
+  const d2 = describeSuccess(r2);
+  assert.equal(d2.estatus, 'listo_para_revision', 'el tile de estatus debe seguir reportando el problema activo');
+  assert.match(d2.ultimaAccion, /http:https:\/\/x\.com/);
 });
 
 test('describeSuccess resume omitido, sin cambios, problema y recuperado', () => {
