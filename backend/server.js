@@ -30,6 +30,8 @@ const { createAtrasadosFlow } = require('./lib/atrasados');
 const { createActividadStore } = require('./lib/actividad');
 const { createGithubPlugin } = require('./lib/githubPlugin');
 const { createRevisionesPRRouter } = require('./routes/revisionesPR');
+const { createHostingerClient } = require('./lib/hostingerClient');
+const { createServidorEstadoRouter } = require('./routes/servidorEstado');
 const { createWhatsapp } = require('./lib/whatsapp');
 const { createVoz } = require('./lib/voz');
 const { createRecepcionWhatsapp, crearEnrutadorIA } = require('./lib/recepcionWhatsapp');
@@ -148,6 +150,8 @@ const atrasadosFlow = createAtrasadosFlow({
   onPmAction: (id, patch) => updateAgentStatus(STATUS_PATH, id, patch),
   actividad,
 });
+// Cliente directo (sin IA) a la API de Hostinger VPS, para el Monitor de Servidor.
+const hostingerClient = createHostingerClient({ apiToken: config.hostinger.apiToken, vpsId: config.hostinger.vpsId });
 for (const agent of allAgents) {
   if ('notificarAtrasados' in agent.deps) agent.deps.notificarAtrasados = atrasadosFlow.ejecutar;
   if ('getTeamSnapshot' in agent.deps) {
@@ -160,6 +164,7 @@ for (const agent of allAgents) {
   if ('github' in agent.deps) {
     agent.deps.github = createGithubPlugin({ instalables, profiles, agentId: agent.id, owner: config.githubOwner });
   }
+  if ('hostinger' in agent.deps) agent.deps.hostinger = hostingerClient;
 }
 
 const agentRunners = {};
@@ -243,6 +248,9 @@ const scheduler = createScheduler({
 
 // Canal de WhatsApp: el fundador le escribe a la oficina (texto o audio).
 const whatsapp = createWhatsapp({ config: config.whatsapp });
+for (const agent of allAgents) {
+  if ('whatsapp' in agent.deps) agent.deps.whatsapp = whatsapp;
+}
 const voz = createVoz({ apiKey: config.openaiApiKey, voz: config.whatsapp.voz, onUso: gasto.registrarAudio });
 // Los avisos del canal que no son de un trabajador quedan en la bitácora bajo el id 'whatsapp'.
 function registrarWhatsapp(agentId, tipo, texto) {
@@ -307,6 +315,7 @@ app.use(acceso);
 app.use(express.json());
 // Pantalla (TV) de la oficina: solo lectura y datos limpios. El usuario de TV solo llega aquí y a los estáticos.
 const revisorPRsAgent = allAgents.find((a) => a.id === 'revisor-prs');
+const monitorServidorAgent = allAgents.find((a) => a.id === 'monitor-servidor');
 const tvEstado = createTvEstado({
   estadoOficina: () => estadoOficina({ horario, gasto }),
   departamentos: () => departments,
@@ -341,6 +350,9 @@ app.use('/api/oficina', createOficinaRouter({ horario, gasto }));
 app.use('/api/aprobaciones', createAprobacionesRouter({ aprobaciones }));
 if (revisorPRsAgent) {
   app.use('/api/revisiones-pr', createRevisionesPRRouter({ filePath: revisorPRsAgent.deps.revisionesPath }));
+}
+if (monitorServidorAgent) {
+  app.use('/api/servidor-estado', createServidorEstadoRouter({ filePath: monitorServidorAgent.deps.estadoPath }));
 }
 app.use('/api/comunicacion', createComunicacionRouter({ comunicacion, conversaciones }));
 app.use(createWhatsappEstadoRouter({ whatsapp, recepcion: recepcionWhatsapp, avisos: avisosWhatsapp }));
