@@ -31,16 +31,52 @@ function elegirGiros(n = MAX_GIROS_POR_CICLO, random = Math.random) {
   return elegidos;
 }
 
-async function runCycle({ contextPath, rolePath, prospectosPath, apiKey, model, createChatCompletion }) {
+async function runCycle({ contextPath, rolePath, prospectosPath, apiKey, model, createChatCompletion, googlePlaces, random = Math.random }) {
   const context = fs.readFileSync(contextPath, 'utf-8');
   const role = fs.readFileSync(rolePath, 'utf-8');
   const existingProspectos = readProspectos(prospectosPath);
-  const existingNegocios = existingProspectos.map((p) => p.negocio);
+  const placeIdsConocidos = new Set(existingProspectos.map((p) => p.placeId).filter(Boolean));
+
+  const giros = elegirGiros(MAX_GIROS_POR_CICLO, random);
+  const candidatosPorId = new Map();
+  for (const giro of giros) {
+    const resultados = await googlePlaces.buscarNegocios({ query: `${giro} en ${CIUDAD}` });
+    for (const r of resultados) {
+      if (!placeIdsConocidos.has(r.placeId) && !candidatosPorId.has(r.placeId)) {
+        candidatosPorId.set(r.placeId, { ...r, giro });
+      }
+    }
+  }
+
+  const candidatos = [...candidatosPorId.values()].slice(0, MAX_DETALLES_POR_CICLO);
+  const detallados = [];
+  for (const candidato of candidatos) {
+    const detalle = await googlePlaces.detalleNegocio({ placeId: candidato.placeId });
+    if (!detalle.telefono) continue;
+    detallados.push({ ...candidato, ...detalle });
+  }
+
+  if (!detallados.length) {
+    return { addedProspectos: [] };
+  }
 
   const userPrompt =
     `Contexto de negocio:\n${context}\n\n` +
-    `Prospectos que ya existen (no los repitas):\n${JSON.stringify(existingNegocios)}\n\n` +
-    'Dame entre 3 y 5 prospectos nuevos.';
+    'Candidatos reales encontrados en Durango (no inventes nada fuera de estos datos):\n' +
+    JSON.stringify(
+      detallados.map((d) => ({
+        placeId: d.placeId,
+        negocio: d.nombre,
+        giro: d.giro,
+        tieneSitioWeb: Boolean(d.sitioWeb),
+        calificacion: d.calificacion,
+        totalResenas: d.totalResenas,
+        resenas: d.resenas,
+      })),
+      null,
+      2
+    ) +
+    '\n\nElige los mejores 3 a 5 candidatos para Intelekia y redacta su necesidad.';
 
   const raw = await createChatCompletion({
     apiKey,
@@ -51,18 +87,27 @@ async function runCycle({ contextPath, rolePath, prospectosPath, apiKey, model, 
     ],
   });
 
-  const nuevos = parseJsonArrayResponse(raw, {
+  const elegidos = parseJsonArrayResponse(raw, {
     emptyArrayErrorMessage: 'La respuesta del modelo no es un arreglo de prospectos',
   });
 
-  const addedProspectos = nuevos.map((p, index) => ({
-    id: `prospecto-${Date.now()}-${index}`,
-    negocio: p.negocio,
-    giro: p.giro,
-    razon: p.razon,
-    estatus: 'nuevo',
-    creadoEn: new Date().toISOString(),
-  }));
+  const detalladosPorId = new Map(detallados.map((d) => [d.placeId, d]));
+  const addedProspectos = [];
+  elegidos.forEach((e) => {
+    const real = detalladosPorId.get(e.placeId);
+    if (!real) return;
+    addedProspectos.push({
+      id: `prospecto-${Date.now()}-${addedProspectos.length}`,
+      negocio: e.negocio || real.nombre,
+      giro: e.giro || real.giro,
+      necesidad: e.necesidad,
+      telefono: real.telefono,
+      sitioWeb: real.sitioWeb,
+      placeId: real.placeId,
+      estatus: 'nuevo',
+      creadoEn: new Date().toISOString(),
+    });
+  });
 
   writeProspectos(prospectosPath, [...existingProspectos, ...addedProspectos]);
 
