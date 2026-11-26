@@ -3,53 +3,53 @@
     "estatus": "idle",
     "ultimaAccion": "Encontró 5 idea(s) nueva(s)",
     "error": null,
-    "updatedAt": "2026-11-10T18:18:59.896Z"
+    "updatedAt": "2026-11-11T00:19:14.633Z"
   },
   "publicador": {
     "estatus": "listo_para_revision",
-    "ultimaAccion": "Redactó un draft para: Haz un post humorístico sobre la experiencia de un cliente esperando por atención en un consultorio, seguido de una solución tecnológica que genere una atención más ágil y eficiente.",
+    "ultimaAccion": "Redactó un draft para: Desarrolla un video explicativo sobre cómo la inteligencia artificial puede ayudar en la clasificación y gestión de documentos, eliminando el desorden burocrático de manera sencilla y visual.",
     "error": null,
-    "updatedAt": "2026-11-10T18:19:02.840Z",
+    "updatedAt": "2026-11-11T00:19:16.961Z",
     "ultimoIdeaId": "idea-1793997400056-0",
-    "ultimoItemId": "idea-1794004361940-2"
+    "ultimoItemId": "idea-1794004361940-3"
   },
   "buscador-prospectos": {
     "estatus": "idle",
-    "ultimaAccion": "Encontró 4 prospecto(s) nuevo(s)",
+    "ultimaAccion": "Encontró 5 prospecto(s) nuevo(s)",
     "error": null,
-    "updatedAt": "2026-11-10T18:19:06.146Z"
+    "updatedAt": "2026-11-11T00:20:09.593Z"
   },
   "seguimiento-crm": {
     "estatus": "listo_para_revision",
     "ultimaAccion": "Reporte de seguimiento: La situación sigue siendo crítica, con varias tareas vencidas y poca actividad reciente en algunos proyectos. Es esencial actuar para evitar mayores retrasos y … · Atrasados al PM: 2 correos enviados",
     "error": null,
-    "updatedAt": "2026-11-09T22:30:06.827Z",
-    "ultimoItemId": "reporte-2026-11-09-1629"
+    "updatedAt": "2026-11-10T22:30:15.351Z",
+    "ultimoItemId": "reporte-2026-11-10-1630"
   },
   "cotizador": {
     "estatus": "idle",
     "ultimaAccion": "Biblioteca de cotizaciones tipo completa",
     "error": null,
-    "updatedAt": "2026-11-10T18:19:06.162Z",
+    "updatedAt": "2026-11-11T00:20:09.606Z",
     "ultimoItemId": "dashboard-administrativo"
   },
   "pm": {
-    "ultimaAccion": "Reporte del equipo: El equipo está operativo, pero hay varios agentes en estado de \"listo para revisión\" y uno que no ha registrado actividad. Desde el último reporte, el Seguimien…",
-    "updatedAt": "2026-11-10T18:19:12.810Z",
+    "ultimaAccion": "Reporte del equipo: El equipo sigue operativo, pero varios agentes permanecen en estado de \"listo para revisión\" y uno aún no ha registrado actividad. Desde el último reporte, el P…",
+    "updatedAt": "2026-11-11T00:20:14.968Z",
     "estatus": "listo_para_revision",
     "error": null,
-    "ultimoItemId": "reporte-equipo-2026-11-10-1219"
+    "ultimoItemId": "reporte-equipo-2026-11-10-1820"
   },
   "revisor-prs": {
     "estatus": "listo_para_revision",
-    "ultimaAccion": "PRs: 5 con cambios pedidos",
+    "ultimaAccion": "PRs: 3 con cambios pedidos, 2 bloqueado(s)",
     "error": null,
-    "updatedAt": "2026-11-10T20:03:20.028Z"
+    "updatedAt": "2026-11-11T00:02:55.010Z"
   },
   "respuestas-redes": {
     "estatus": "idle",
     "ultimaAccion": "No revisó comentarios: Falta META_PAGE_TOKEN en backend/.env",
     "error": null,
-    "updatedAt": "2026-11-10T20:07:59.569Z"
+    "updatedAt": "2026-11-11T02:42:59.962Z"
   }
 }

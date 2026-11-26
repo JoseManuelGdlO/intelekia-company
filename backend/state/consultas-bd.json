@@ -230,5 +230,21 @@
     "motivo": "Consultar recordatorios a vencer.",
     "filas": 0,
     "error": null
+  },
+  {
+    "fecha": "2026-11-10T22:30:01.293Z",
+    "agentId": "seguimiento-crm",
+    "sql": "[interna] tickets atrasados por responsable",
+    "motivo": "tickets atrasados por responsable",
+    "filas": 6,
+    "error": null
+  },
+  {
+    "fecha": "2026-11-10T22:30:08.654Z",
+    "agentId": "seguimiento-crm",
+    "sql": "SELECT p.name AS proyecto, t.title, bc.name AS estado, u.name AS responsable,\n       DATE(t.dueDate) AS vence, DATEDIFF(CURDATE(), DATE(t.dueDate)) AS dias_retraso,\n       t.assigneeConfirmed AS confirmada,\n       COALESCE((SELECT MAX(a.createdAt) FROM TaskActivities a WHERE a.taskId = t.id), t.updatedAt) AS ultimo_movimiento\nFROM Tasks t\nJOIN BoardColumns bc ON bc.id = t.columnId\nLEFT JOIN Projects p ON p.id = t.projectId\nLEFT JOIN Users u ON u.id = t.assigneeId\nWHERE bc.name <> 'Entregadas' AND p.status IN ('trabajando','parado')\nORDER BY t.dueDate IS NULL, t.dueDate\nLIMIT 200",
+    "motivo": "Generar reporte actualizado de seguimiento de proyectos.",
+    "filas": 12,
+    "error": null
   }
 ]

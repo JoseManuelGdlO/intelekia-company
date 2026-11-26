@@ -190,5 +190,45 @@
     "razon": "Requieren herramientas de análisis de datos e inteligencia artificial para optimizar campañas publicitarias.",
     "estatus": "nuevo",
     "creadoEn": "2026-11-10T18:19:06.144Z"
+  },
+  {
+    "id": "prospecto-1794356409587-0",
+    "negocio": "Taller de Carpintería Creativa",
+    "giro": "Artículos de madera personalizados",
+    "razon": "Podrían beneficiarse de un sistema de gestión de pedidos automatizado y una plataforma de comercio electrónico para ampliar su alcance.",
+    "estatus": "nuevo",
+    "creadoEn": "2026-11-11T00:20:09.587Z"
+  },
+  {
+    "id": "prospecto-1794356409587-1",
+    "negocio": "Consultora de Recursos Humanos Talentum",
+    "giro": "Consultoría en gestión de talento",
+    "razon": "Necesitan herramientas de automatización para la gestión de procesos y atención al cliente.",
+    "estatus": "nuevo",
+    "creadoEn": "2026-11-11T00:20:09.587Z"
+  },
+  {
+    "id": "prospecto-1794356409587-2",
+    "negocio": "Gimnasio Vida Activa",
+    "giro": "Fitness y bienestar",
+    "razon": "Pueden optimizar la gestión de reservas y pagos a través de una plataforma personalizada.",
+    "estatus": "nuevo",
+    "creadoEn": "2026-11-11T00:20:09.587Z"
+  },
+  {
+    "id": "prospecto-1794356409587-3",
+    "negocio": "Estudio de Grabación Melodía Perfecta",
+    "giro": "Producción musical",
+    "razon": "Requerirían un sistema de gestión de citas y seguimiento para sus clientes.",
+    "estatus": "nuevo",
+    "creadoEn": "2026-11-11T00:20:09.587Z"
+  },
+  {
+    "id": "prospecto-1794356409587-4",
+    "negocio": "Tienda de Juguetes Educativos Mundo Feliz",
+    "giro": "Venta de juguetes",
+    "razon": "Podrían beneficiarse de una plataforma de comercio electrónico y un sistema de CRM para gestionar relaciones con clientes.",
+    "estatus": "nuevo",
+    "creadoEn": "2026-11-11T00:20:09.587Z"
   }
 ]

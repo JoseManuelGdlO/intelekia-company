@@ -70,3 +70,5 @@ Resumen de problemas:
 VEREDICT…
 
 [2026-11-10 20:03] Ciclo autónomo: PRs: 5 con cambios pedidos
+
+[2026-11-11 00:02] Ciclo autónomo: PRs: 3 con cambios pedidos, 2 bloqueado(s)

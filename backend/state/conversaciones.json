@@ -273,5 +273,60 @@
     "estado": "completada",
     "inicio": "2026-11-10T18:18:50.041Z",
     "actualizado": "2026-11-10T18:18:52.034Z"
+  },
+  {
+    "id": "conv-1794349801294-1",
+    "de": "seguimiento-crm",
+    "para": "pm",
+    "pregunta": "Tickets atrasados para notificar: 6 tickets de 2 responsables:\n- Beto Galaviz: 3\n- Javier Karim: 3",
+    "respuesta": "Listo: 2 correos enviados.\n- Beto Galaviz: enviado\n- Javier Karim: enviado",
+    "error": null,
+    "estado": "completada",
+    "inicio": "2026-11-10T22:30:01.294Z",
+    "actualizado": "2026-11-10T22:30:04.748Z"
+  },
+  {
+    "id": "conv-1794356343791-2",
+    "de": "buscador-tendencias",
+    "para": "respuestas-redes",
+    "pregunta": "¿Cuáles son las tendencias recientes más relevantes sobre automatización y atención al cliente en México?",
+    "respuesta": "Las tendencias recientes en automatización y atención al cliente en México incluyen el aumento del uso de chatbots y tecnologías de inteligencia artificial para ofrecer atención 24/7, la integración de plataformas como WhatsApp Business para una comunicación más directa con los clientes, y un enfoque en la personalización de experiencias mediante el análisis de datos. Además, se busca un equilibrio entre la automatización y la atención humana para asegurar una atención de calidad. Si necesitas más información específica, házmelo saber.",
+    "error": null,
+    "estado": "completada",
+    "inicio": "2026-11-11T00:19:03.791Z",
+    "actualizado": "2026-11-11T00:19:05.517Z"
+  },
+  {
+    "id": "conv-1794356345522-3",
+    "de": "buscador-tendencias",
+    "para": "respuestas-redes",
+    "pregunta": "¿Qué temas han generado más conversación entre dueños de negocio en redes sociales en las últimas semanas?",
+    "respuesta": "Los temas que han generado más conversación entre dueños de negocio en redes sociales últimamente son la automatización de procesos, la implementación de inteligencia artificial en atención al cliente, y la importancia de la experiencia del usuario en plataformas digitales. También hay un enfoque en estrategias de marketing digital y adaptaciones post-pandemia. Si necesitas detalles adicionales o análisis más específicos, házmelo saber.",
+    "error": null,
+    "estado": "completada",
+    "inicio": "2026-11-11T00:19:05.522Z",
+    "actualizado": "2026-11-11T00:19:07.244Z"
+  },
+  {
+    "id": "conv-1794356403502-4",
+    "de": "buscador-prospectos",
+    "para": "seguimiento-crm",
+    "pregunta": "¿hay información sobre sectores o áreas donde hemos tenido éxito recientemente para buscar nuevos prospectos?",
+    "respuesta": "No tengo acceso a datos específicos sobre sectores o áreas donde hemos tenido éxito recientemente. Te recomendaría consultar con el equipo de ventas o revisar informes de desempeño pasado para identificar esos sectores. Si necesitas ayuda con algún tema relacionado a proyectos, aquí estoy.",
+    "error": null,
+    "estado": "completada",
+    "inicio": "2026-11-11T00:20:03.502Z",
+    "actualizado": "2026-11-11T00:20:04.860Z"
+  },
+  {
+    "id": "conv-1794356404863-5",
+    "de": "buscador-prospectos",
+    "para": "seguimiento-crm",
+    "pregunta": "¿qué tipos de negocios han mostrado interés en nuestros servicios en el último trimestre?",
+    "respuesta": "No tengo acceso a datos específicos sobre los tipos de negocios que han mostrado interés en nuestros servicios en el último trimestre. Te recomendaría revisar con el equipo de ventas o consultar los informes de seguimiento de prospectos para obtener esa información. Si necesitas ayuda con algún tema relacionado con proyectos, aquí estoy.",
+    "error": null,
+    "estado": "completada",
+    "inicio": "2026-11-11T00:20:04.863Z",
+    "actualizado": "2026-11-11T00:20:06.284Z"
   }
 ]

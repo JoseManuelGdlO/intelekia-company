@@ -50,7 +50,7 @@
   {
     "id": "idea-1794004361940-3",
     "texto": "Desarrolla un video explicativo sobre cómo la inteligencia artificial puede ayudar en la clasificación y gestión de documentos, eliminando el desorden burocrático de manera sencilla y visual.",
-    "estatus": "pendiente",
+    "estatus": "redactada",
     "creadaEn": "2026-11-06T22:32:41.940Z"
   },
   {
@@ -322,5 +322,35 @@
     "texto": "[Instagram · Reel] Automatización + atención humana: la combinación perfecta — Tendencia: La integración de procesos automatizados con atención personalizada mejora la experiencia del cliente (artículo de tendencias, nov 2026) — Gancho: '¿Por qué elegir entre rapidez y calidad?' — Contenido: Presenta cómo un chatbot resuelve preguntas básicas mientras un agente humano se enfoca en consultas complejas, mostrando casos reales. — Ángulo Intelekia: Servicios de consultoría para implementar sistemas omnicanal. — CTA: DM 'COMBINAR' para saber más.",
     "estatus": "pendiente",
     "creadaEn": "2026-11-10T18:18:59.895Z"
+  },
+  {
+    "id": "idea-1794356354630-0",
+    "texto": "[Instagram · Reel] ¿Por qué esperar para atender a tus clientes? — Tendencia: Aumento del uso de chatbots para atención 24/7 (blog del sector, nov 2026) — Gancho: '¡Tus clientes te están buscando mientras duermes!' — Contenido: Un dueño de negocio se despierta con notificaciones de clientes satisfechos; vemos cómo un chatbot responde a preguntas comunes y nunca duerme. — Ángulo Intelekia: Soluciones de chatbots para atención siempre disponible — CTA: DM 'ATENCIÓN 24/7' para saber más.",
+    "estatus": "pendiente",
+    "creadaEn": "2026-11-11T00:19:14.630Z"
+  },
+  {
+    "id": "idea-1794356354630-1",
+    "texto": "[Facebook · Post] La experiencia del cliente importa: ¿la tienes en cuenta? — Tendencia: La personalización de la atención se vuelve vital para la satisfacción del cliente (artículo de marketing, nov 2026) — Gancho: '¿Te importa realmente la experiencia de tus clientes?' — Contenido: Proponemos una conversación sobre las estrategias que utilizan para mejorar la experiencia del cliente; invita a compartir ejemplos y desafíos. — Ángulo Intelekia: Consultoría para mejorar la atención y personalización — CTA: Comenta 'EXPERIENCIA' para recibir consejos personalizados.",
+    "estatus": "pendiente",
+    "creadaEn": "2026-11-11T00:19:14.630Z"
+  },
+  {
+    "id": "idea-1794356354630-2",
+    "texto": "[Instagram · Carrusel] 4 beneficios de la atención automatizada — Tendencia: Crecimiento en la implementación de tecnologías de automatización en atención al cliente (foros de emprendedores, nov 2026) — Gancho: '¡Descubre cómo la automatización puede cambiar tu negocio!' — Contenido: Lista de beneficios, como reducción de tiempos de espera, disponibilidad 24/7, atención personalizada, y mayor satisfacción del cliente. — Ángulo Intelekia: Servicios para implementar automatización en atención — CTA: Guarda este post y pregúntanos cómo empezar.",
+    "estatus": "pendiente",
+    "creadaEn": "2026-11-11T00:19:14.630Z"
+  },
+  {
+    "id": "idea-1794356354630-3",
+    "texto": "[Facebook · Reel] ¿Tus clientes se sienten ignorados? — Tendencia: Conversaciones sobre la importancia de no perder clientes por mala atención (blog de negocios, nov 2026) — Gancho: '¡La atención al cliente puede hacer o romper tu negocio!' — Contenido: Escenificación donde un cliente se siente ignorado, seguido de cómo un chatbot establece contacto inmediato y mejora la experiencia. — Ángulo Intelekia: Soluciones de chatbots para mejorar la atención — CTA: Escríbenos y descubre cómo!",
+    "estatus": "pendiente",
+    "creadaEn": "2026-11-11T00:19:14.630Z"
+  },
+  {
+    "id": "idea-1794356354630-4",
+    "texto": "[Instagram · Reel] ¿Eres rápido en atender, pero sigues perdiendo clientes? — Tendencia: Necesidad de balancear atención automatizada y humana (artículo de tendencias, nov 2026) — Gancho: 'La rapidez no siempre es suficiente...' — Contenido: Escenificación de atención rápida, pero sin solución efectiva; introduce cómo combinar automatización con atención humana mejora la calidad de servicio. — Ángulo Intelekia: Consultoría en sistemas omnicanal — CTA: DM 'BALANCE' para saber más.",
+    "estatus": "pendiente",
+    "creadaEn": "2026-11-11T00:19:14.630Z"
   }
 ]

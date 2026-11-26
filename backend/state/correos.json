@@ -107,5 +107,43 @@
     "copiaOculta": [
       "direccion@intelekia.cloud"
     ]
+  },
+  {
+    "id": "correo-1794349801310-1",
+    "agentId": "pm",
+    "para": [
+      "albertonico45@gmail.com"
+    ],
+    "cc": [],
+    "asunto": "Tickets atrasados al 10/11/2026 — 3 pendientes",
+    "cuerpo": "Hola Beto Galaviz,\n\nTienes tres tickets atrasados:\n\n1. [Poker de reyes] subir app a playstore — En proceso — venció el 18/08/2026 (84 días de atraso)\n2. [Poker de reyes] Mejorar funcionalidad en mata ases — En proceso — venció el 18/09/2026 (53 días de atraso)\n3. [Obras] Cambios en nominas — En proceso — venció el 22/09/2026 (49 días de atraso)\n\n¿Nos ayudas a ponerlos al día o a compartir una nueva fecha de entrega? Si alguno ya está terminado, muévelo a \"Entregadas\" en el tablero.\n\nGracias.",
+    "estado": "enviado",
+    "motivo": null,
+    "creadoEn": "2026-11-10T22:30:01.310Z",
+    "enviadoEn": "2026-11-10T22:30:03.116Z",
+    "messageId": "<a576fb6f-e178-8564-3d00-d50cd7def5eb@intelekia.cloud>",
+    "error": null,
+    "copiaOculta": [
+      "direccion@intelekia.cloud"
+    ]
+  },
+  {
+    "id": "correo-1794349803120-2",
+    "agentId": "pm",
+    "para": [
+      "chidoreyes7@gmail.com"
+    ],
+    "cc": [],
+    "asunto": "Tickets atrasados al 10/11/2026 — 3 pendientes",
+    "cuerpo": "Hola Javier Karim,\n\nTienes tres tickets atrasados:\n\n1. [TLO] Error al cancelar un timbrado desde el sistema — En proceso — venció el 31/10/2026 (10 días de atraso)\n2. [TLO] Cambios a módulo cuentas por pagar — Por revisar — venció el 31/10/2026 (10 días de atraso)\n3. [Alanna confirmaciones] Cambios generales — En proceso — venció el 31/10/2026 (10 días de atraso)\n\n¿Nos ayudas a ponerlos al día o a compartir una nueva fecha de entrega? Si alguno ya está terminado, muévelo a \"Entregadas\" en el tablero.\n\nGracias.",
+    "estado": "enviado",
+    "motivo": null,
+    "creadoEn": "2026-11-10T22:30:03.120Z",
+    "enviadoEn": "2026-11-10T22:30:04.747Z",
+    "messageId": "<4522d168-ac03-7b7c-9762-604694d63c03@intelekia.cloud>",
+    "error": null,
+    "copiaOculta": [
+      "direccion@intelekia.cloud"
+    ]
   }
 ]
