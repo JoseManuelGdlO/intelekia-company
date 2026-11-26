@@ -1,4 +1,15 @@
 {
+  "buscador-tendencias": {
+    "herramientas": {
+      "correo": true
+    },
+    "instalados": {
+      "skills": [],
+      "plugins": [
+        "exa"
+      ]
+    }
+  },
   "buscador-prospectos": {
     "herramientas": {
       "correo": true

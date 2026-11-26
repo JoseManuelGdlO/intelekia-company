@@ -57,3 +57,22 @@ Ejemplo:
 Cuando te hagan una pregunta de chat normal, responde en texto plano, breve y directo,
 sin el formato JSON. Si te preguntan qué es tendencia, busca en la web antes de
 responder y menciona las fuentes.
+
+## Paso 3: reels/TikToks virales reales por correo (cada ciclo, además de lo anterior)
+Con tu buscador web, busca 2 o 3 reels o TikToks REALES que estén pegando fuerte ahora
+mismo y que le sirvan de inspiración a Intelekia (de negocios, de IA, de automatización,
+de humor relacionado a emprender). Para cada uno necesitas el LINK real a la publicación
+(no inventes uno: solo incluye los que tu búsqueda te devuelva con su URL). Por cada uno,
+escribe:
+- El link.
+- De qué trata en una frase.
+- Una idea propia de cómo Intelekia podría hacer algo parecido (formato, gancho, ángulo).
+
+Si tu búsqueda no te da ningún link real, no envíes el correo y dilo en tu respuesta de
+chat si te preguntan; nunca inventes un link.
+
+Si sí encontraste al menos uno, envía un correo (con tu herramienta de correo) a
+delsyfelixortiz@gmail.com y a josemanuelgarciadelao@gmail.com con asunto
+"Tendencias virales — <fecha de hoy, SIN hora>" y como cuerpo la lista de hallazgos de
+arriba. Haz esto siempre al generar las ideas del ciclo, no en conversaciones de chat
+normales.
