@@ -3,6 +3,7 @@ const { readProspectos, writeProspectos } = require('../lib/prospectosStore');
 const { parseJsonArrayResponse } = require('../lib/parseJsonArrayResponse');
 
 const AGENT_ID = 'buscador-prospectos';
+const EMAIL_DESTINO = 'delsyfelixortiz@gmail.com';
 const CIUDAD = 'Durango, México';
 const GIROS = [
   'consultorio médico',
@@ -31,7 +32,7 @@ function elegirGiros(n = MAX_GIROS_POR_CICLO, random = Math.random) {
   return elegidos;
 }
 
-async function runCycle({ contextPath, rolePath, prospectosPath, apiKey, model, createChatCompletion, googlePlaces, random = Math.random }) {
+async function runCycle({ contextPath, rolePath, prospectosPath, apiKey, model, createChatCompletion, googlePlaces, mailer, profiles, random = Math.random }) {
   const context = fs.readFileSync(contextPath, 'utf-8');
   const role = fs.readFileSync(rolePath, 'utf-8');
   const existingProspectos = readProspectos(prospectosPath);
@@ -111,6 +112,22 @@ async function runCycle({ contextPath, rolePath, prospectosPath, apiKey, model, 
 
   writeProspectos(prospectosPath, [...existingProspectos, ...addedProspectos]);
 
+  if (addedProspectos.length && mailer && profiles && mailer.isConfigured() && profiles.hasTool(AGENT_ID, 'correo')) {
+    const cuerpo =
+      `Encontré ${addedProspectos.length} prospecto(s) nuevo(s) en Durango:\n\n` +
+      addedProspectos.map((p) => `- ${p.negocio}: ${p.telefono} — ${p.necesidad}`).join('\n');
+    try {
+      await mailer.enviar({
+        agentId: AGENT_ID,
+        para: [EMAIL_DESTINO],
+        asunto: `Prospectos nuevos — ${new Date().toISOString().slice(0, 10)}`,
+        cuerpo,
+      });
+    } catch {
+      // El correo es un efecto secundario: si falla, el ciclo sigue siendo exitoso.
+    }
+  }
+
   return { addedProspectos };
 }
 
@@ -152,4 +169,4 @@ function describeSuccess(result) {
   };
 }
 
-module.exports = { runCycle, chat, describeSuccess, AGENT_ID, CIUDAD, GIROS, MAX_GIROS_POR_CICLO, MAX_DETALLES_POR_CICLO, elegirGiros };
+module.exports = { runCycle, chat, describeSuccess, AGENT_ID, CIUDAD, GIROS, MAX_GIROS_POR_CICLO, MAX_DETALLES_POR_CICLO, EMAIL_DESTINO, elegirGiros };

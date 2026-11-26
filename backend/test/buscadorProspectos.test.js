@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { runCycle, chat, describeSuccess, elegirGiros, GIROS, MAX_GIROS_POR_CICLO, MAX_DETALLES_POR_CICLO } = require('../agents/buscadorProspectos');
+const { runCycle, chat, describeSuccess, elegirGiros, GIROS, MAX_GIROS_POR_CICLO, MAX_DETALLES_POR_CICLO, AGENT_ID, EMAIL_DESTINO } = require('../agents/buscadorProspectos');
 
 test('elegirGiros devuelve n giros distintos tomados de GIROS', () => {
   const random = () => 0; // siempre toma el primer elemento restante
@@ -228,4 +228,107 @@ test('describeSuccess reports how many prospectos were found', () => {
     estatus: 'idle',
     ultimaAccion: 'Encontró 2 prospecto(s) nuevo(s)',
   });
+});
+
+function fakeMailerYProfiles({ configurado = true, herramientaActiva = true, enviar } = {}) {
+  const enviosHechos = [];
+  const mailer = {
+    isConfigured: () => configurado,
+    enviar: async (datos) => {
+      enviosHechos.push(datos);
+      if (enviar) return enviar(datos);
+      return { estado: 'enviado' };
+    },
+  };
+  const profiles = { hasTool: () => herramientaActiva };
+  return { mailer, profiles, enviosHechos };
+}
+
+test('runCycle manda un correo con negocio, teléfono y necesidad cuando hay prospectos nuevos', async () => {
+  const contextPath = tempFile('context', '# Intelekia');
+  const rolePath = tempFile('role', 'Eres el buscador de prospectos.');
+  const prospectosPath = tempFile('prospectos', JSON.stringify([]));
+
+  const googlePlaces = fakeGooglePlaces({
+    busquedas: { 'consultorio médico en Durango, México': [{ placeId: 'ChIJ-1', nombre: 'Clínica Uno', direccion: 'x' }] },
+    detalles: { 'ChIJ-1': { placeId: 'ChIJ-1', telefono: '+52 618 300 0001', sitioWeb: null, calificacion: 3, totalResenas: 2, resenas: [] } },
+  });
+  const { mailer, profiles, enviosHechos } = fakeMailerYProfiles();
+
+  await runCycle({
+    contextPath,
+    rolePath,
+    prospectosPath,
+    apiKey: 'test-key',
+    model: 'gpt-4o-mini',
+    createChatCompletion: async () => JSON.stringify([{ placeId: 'ChIJ-1', negocio: 'Clínica Uno', giro: 'consultorio médico', necesidad: 'Sin sitio web' }]),
+    googlePlaces,
+    mailer,
+    profiles,
+    random: () => 0,
+  });
+
+  assert.equal(enviosHechos.length, 1);
+  assert.equal(enviosHechos[0].agentId, AGENT_ID);
+  assert.deepEqual(enviosHechos[0].para, [EMAIL_DESTINO]);
+  assert.match(enviosHechos[0].cuerpo, /Clínica Uno/);
+  assert.match(enviosHechos[0].cuerpo, /\+52 618 300 0001/);
+  assert.match(enviosHechos[0].cuerpo, /Sin sitio web/);
+
+  [contextPath, rolePath, prospectosPath].forEach((p) => fs.unlinkSync(p));
+});
+
+test('runCycle no manda correo si no hay prospectos nuevos', async () => {
+  const contextPath = tempFile('context', '# Intelekia');
+  const rolePath = tempFile('role', 'Eres el buscador de prospectos.');
+  const prospectosPath = tempFile('prospectos', JSON.stringify([]));
+  const googlePlaces = fakeGooglePlaces({ busquedas: {} });
+  const { mailer, profiles, enviosHechos } = fakeMailerYProfiles();
+
+  await runCycle({ contextPath, rolePath, prospectosPath, apiKey: 'k', model: 'm', createChatCompletion: async () => '[]', googlePlaces, mailer, profiles, random: () => 0 });
+
+  assert.equal(enviosHechos.length, 0);
+  [contextPath, rolePath, prospectosPath].forEach((p) => fs.unlinkSync(p));
+});
+
+test('runCycle no manda correo si la herramienta "correo" está desactivada', async () => {
+  const contextPath = tempFile('context', '# Intelekia');
+  const rolePath = tempFile('role', 'Eres el buscador de prospectos.');
+  const prospectosPath = tempFile('prospectos', JSON.stringify([]));
+  const googlePlaces = fakeGooglePlaces({
+    busquedas: { 'consultorio médico en Durango, México': [{ placeId: 'ChIJ-1', nombre: 'Clínica Uno', direccion: 'x' }] },
+    detalles: { 'ChIJ-1': { placeId: 'ChIJ-1', telefono: '+52 618 300 0001', sitioWeb: null, calificacion: null, totalResenas: null, resenas: [] } },
+  });
+  const { mailer, profiles, enviosHechos } = fakeMailerYProfiles({ herramientaActiva: false });
+
+  const result = await runCycle({
+    contextPath, rolePath, prospectosPath, apiKey: 'k', model: 'm',
+    createChatCompletion: async () => JSON.stringify([{ placeId: 'ChIJ-1', negocio: 'Clínica Uno', giro: 'x', necesidad: 'x' }]),
+    googlePlaces, mailer, profiles, random: () => 0,
+  });
+
+  assert.equal(result.addedProspectos.length, 1, 'el prospecto se guarda aunque no se mande el correo');
+  assert.equal(enviosHechos.length, 0);
+  [contextPath, rolePath, prospectosPath].forEach((p) => fs.unlinkSync(p));
+});
+
+test('runCycle no falla si el envío del correo lanza un error', async () => {
+  const contextPath = tempFile('context', '# Intelekia');
+  const rolePath = tempFile('role', 'Eres el buscador de prospectos.');
+  const prospectosPath = tempFile('prospectos', JSON.stringify([]));
+  const googlePlaces = fakeGooglePlaces({
+    busquedas: { 'consultorio médico en Durango, México': [{ placeId: 'ChIJ-1', nombre: 'Clínica Uno', direccion: 'x' }] },
+    detalles: { 'ChIJ-1': { placeId: 'ChIJ-1', telefono: '+52 618 300 0001', sitioWeb: null, calificacion: null, totalResenas: null, resenas: [] } },
+  });
+  const mailer = { isConfigured: () => true, enviar: async () => { throw new Error('SMTP caído'); } };
+  const profiles = { hasTool: () => true };
+
+  const result = await runCycle({
+    contextPath, rolePath, prospectosPath, apiKey: 'k', model: 'm',
+    createChatCompletion: async () => JSON.stringify([{ placeId: 'ChIJ-1', negocio: 'Clínica Uno', giro: 'x', necesidad: 'x' }]),
+    googlePlaces, mailer, profiles, random: () => 0,
+  });
+
+  assert.equal(result.addedProspectos.length, 1);
+  [contextPath, rolePath, prospectosPath].forEach((p) => fs.unlinkSync(p));
 });
