@@ -87,6 +87,10 @@ function loadConfig(env = process.env) {
       bcc: env.SMTP_BCC || '',
       firma: env.SMTP_FIRMA ?? 'Enviado por el PM, asistente de IA de Intelekia Consultoría.',
     },
+    // Buscador de Prospectos: API key de Google Cloud con Places API (New) habilitada.
+    googlePlaces: {
+      apiKey: env.GOOGLE_PLACES_API_KEY || '',
+    },
   };
 }
 

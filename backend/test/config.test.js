@@ -83,3 +83,8 @@ test('loadConfig lee WHATSAPP_PLANTILLA_ALERTA', () => {
   assert.equal(loadConfig({ WHATSAPP_PLANTILLA_ALERTA: 'alerta_servidor' }).whatsapp.plantillaAlerta, 'alerta_servidor');
   assert.equal(loadConfig({}).whatsapp.plantillaAlerta, '');
 });
+
+test('loadConfig lee GOOGLE_PLACES_API_KEY (vacío por defecto)', () => {
+  assert.equal(loadConfig({}).googlePlaces.apiKey, '');
+  assert.equal(loadConfig({ GOOGLE_PLACES_API_KEY: 'gp-123' }).googlePlaces.apiKey, 'gp-123');
+});
