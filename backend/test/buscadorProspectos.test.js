@@ -4,6 +4,21 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { runCycle, chat, describeSuccess } = require('../agents/buscadorProspectos');
+const { elegirGiros, GIROS, MAX_GIROS_POR_CICLO } = require('../agents/buscadorProspectos');
+
+test('elegirGiros devuelve n giros distintos tomados de GIROS', () => {
+  const random = () => 0; // siempre toma el primer elemento restante
+  const elegidos = elegirGiros(MAX_GIROS_POR_CICLO, random);
+  assert.equal(elegidos.length, MAX_GIROS_POR_CICLO);
+  assert.deepEqual(elegidos, [GIROS[0], GIROS[1]]);
+  elegidos.forEach((g) => assert.ok(GIROS.includes(g)));
+  assert.equal(new Set(elegidos).size, elegidos.length);
+});
+
+test('elegirGiros no pide más giros de los que existen', () => {
+  const elegidos = elegirGiros(GIROS.length + 5, () => 0);
+  assert.equal(elegidos.length, GIROS.length);
+});
 
 function tempFile(name, content) {
   const filePath = path.join(os.tmpdir(), `${name}-${Date.now()}-${Math.random()}`);
