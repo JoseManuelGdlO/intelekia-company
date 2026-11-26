@@ -80,6 +80,10 @@ function buildDepartments({ rootDir, config, createChatCompletion }) {
             contextPath: CONTEXT_PATH,
             rolePath: path.join(COMERCIAL_DIR, 'agentes', 'buscador-prospectos.md'),
             prospectosPath: path.join(COMERCIAL_DIR, 'content', 'prospectos.json'),
+            // server.js conecta aquí el cliente de Google Places, el correo y los perfiles.
+            googlePlaces: null,
+            mailer: null,
+            profiles: null,
             ...shared,
           },
         },

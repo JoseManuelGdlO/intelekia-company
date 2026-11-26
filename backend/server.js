@@ -33,6 +33,7 @@ const { createRevisionesPRRouter } = require('./routes/revisionesPR');
 const { createHostingerClient } = require('./lib/hostingerClient');
 const { createServidorEstadoRouter } = require('./routes/servidorEstado');
 const { createWhatsapp } = require('./lib/whatsapp');
+const { createGooglePlaces } = require('./lib/googlePlaces');
 const { createVoz } = require('./lib/voz');
 const { createRecepcionWhatsapp, crearEnrutadorIA } = require('./lib/recepcionWhatsapp');
 const { createWhatsappEstadoRouter, createWhatsappWebhookApp } = require('./routes/whatsapp');
@@ -152,6 +153,8 @@ const atrasadosFlow = createAtrasadosFlow({
 });
 // Cliente directo (sin IA) a la API de Hostinger VPS, para el Monitor de Servidor.
 const hostingerClient = createHostingerClient({ apiToken: config.hostinger.apiToken, vpsId: config.hostinger.vpsId });
+// Cliente directo a Google Places (sin IA), para el Buscador de Prospectos.
+const googlePlaces = createGooglePlaces({ apiKey: config.googlePlaces.apiKey });
 for (const agent of allAgents) {
   if ('notificarAtrasados' in agent.deps) agent.deps.notificarAtrasados = atrasadosFlow.ejecutar;
   if ('getTeamSnapshot' in agent.deps) {
@@ -165,6 +168,9 @@ for (const agent of allAgents) {
     agent.deps.github = createGithubPlugin({ instalables, profiles, agentId: agent.id, owner: config.githubOwner });
   }
   if ('hostinger' in agent.deps) agent.deps.hostinger = hostingerClient;
+  if ('googlePlaces' in agent.deps) agent.deps.googlePlaces = googlePlaces;
+  if ('mailer' in agent.deps) agent.deps.mailer = mailer;
+  if ('profiles' in agent.deps) agent.deps.profiles = profiles;
 }
 
 const agentRunners = {};

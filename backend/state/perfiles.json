@@ -1,4 +1,9 @@
 {
+  "buscador-prospectos": {
+    "herramientas": {
+      "correo": true
+    }
+  },
   "seguimiento-crm": {
     "herramientas": {
       "baseDatos": true

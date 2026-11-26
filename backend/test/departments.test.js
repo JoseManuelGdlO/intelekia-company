@@ -125,3 +125,11 @@ test('marketing tiene a Respuestas en Redes con ciclo de ~10 min, silencioso y d
   assert.equal(agente.deps.atendidosPath, path.join('/fake/root', 'backend', 'state', 'comentarios-atendidos.json'));
   assert.equal(agente.deps.rolePath, path.join('/fake/root', 'departamentos', 'marketing', 'agentes', 'respuestas-redes.md'));
 });
+
+test('buscador-prospectos deps incluyen googlePlaces, mailer y profiles por conectar', () => {
+  const agente = build().find((d) => d.id === 'comercial').agents.find((a) => a.id === 'buscador-prospectos');
+  assert.equal(agente.deps.googlePlaces, null);
+  assert.equal(agente.deps.mailer, null);
+  assert.equal(agente.deps.profiles, null);
+  assert.equal(agente.deps.prospectosPath, path.join('/fake/root', 'departamentos', 'comercial', 'content', 'prospectos.json'));
+});
