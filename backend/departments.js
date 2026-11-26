@@ -8,6 +8,7 @@ const cotizador = require('./agents/cotizador');
 const pm = require('./agents/pm');
 const revisorPRs = require('./agents/revisorPRs');
 const monitorServidor = require('./agents/monitorServidor');
+const radarTecnologico = require('./agents/radarTecnologico');
 
 function buildDepartments({ rootDir, config, createChatCompletion }) {
   const CONTEXT_PATH = path.join(rootDir, 'CONTEXTO-INTELEKIA.md');
@@ -134,6 +135,18 @@ function buildDepartments({ rootDir, config, createChatCompletion }) {
             reportesDir: path.join(ADMINISTRACION_DIR, 'content', 'reportes-equipo'),
             // server.js conecta aquí el panorama real del equipo (lib/teamSnapshot.js).
             getTeamSnapshot: null,
+            ...shared,
+          },
+        },
+        {
+          id: 'radar-tecnologico',
+          label: 'Radar Tecnológico',
+          cicloHoras: 24, // Reporte de tendencias de software: una vez al día (editable en la app)
+          module: radarTecnologico,
+          deps: {
+            contextPath: CONTEXT_PATH,
+            rolePath: path.join(ADMINISTRACION_DIR, 'agentes', 'radar-tecnologico.md'),
+            reportesDir: path.join(ADMINISTRACION_DIR, 'content', 'reportes-tecnologia'),
             ...shared,
           },
         },

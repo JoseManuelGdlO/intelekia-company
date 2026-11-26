@@ -23,7 +23,7 @@ test('buildDepartments returns marketing, comercial and administracion with thei
     ['marketing', 'comercial', 'administracion', 'desarrollo']
   );
   const admin = departments.find((d) => d.id === 'administracion');
-  assert.deepEqual(admin.agents.map((a) => a.id), ['pm']);
+  assert.deepEqual(admin.agents.map((a) => a.id), ['pm', 'radar-tecnologico']);
   assert.equal(admin.agents[0].module, require('../agents/pm'));
   assert.equal(admin.agents[0].comunicacionPorDefecto, 'todos');
   assert.equal(admin.agents[0].deps.reportesDir, path.join('/fake/root', 'departamentos', 'administracion', 'content', 'reportes-equipo'));
@@ -112,6 +112,17 @@ test('desarrollo tiene al Monitor de Servidor con ciclo de 30 min, silencioso y 
   assert.deepEqual(monitor.deps.urls, []);
   assert.equal(monitor.deps.estadoPath, path.join('/fake/root', 'backend', 'state', 'servidor-estado.json'));
   assert.equal(monitor.deps.rolePath, path.join('/fake/root', 'departamentos', 'desarrollo', 'agentes', 'monitor-servidor.md'));
+});
+
+test('administracion tiene al Radar Tecnológico con ciclo diario y sus deps', () => {
+  const admin = build().find((d) => d.id === 'administracion');
+  const radar = admin.agents.find((a) => a.id === 'radar-tecnologico');
+  assert.equal(radar.label, 'Radar Tecnológico');
+  assert.equal(radar.module, require('../agents/radarTecnologico'));
+  assert.equal(radar.cicloHoras, 24);
+  assert.equal(radar.deps.reportesDir, path.join('/fake/root', 'departamentos', 'administracion', 'content', 'reportes-tecnologia'));
+  assert.equal(radar.deps.rolePath, path.join('/fake/root', 'departamentos', 'administracion', 'agentes', 'radar-tecnologico.md'));
+  assert.equal(radar.deps.contextPath, path.join('/fake/root', 'CONTEXTO-INTELEKIA.md'));
 });
 
 test('marketing tiene a Respuestas en Redes con ciclo de ~10 min, silencioso y deps por conectar', () => {
