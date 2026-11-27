@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createInstalables, parseGithubUrl, nombreFuncion, textoDeResultado, opcionesHttp } = require('../lib/instalables');
+const { createInstalables, parseGithubUrl, nombreFuncion, textoDeResultado, opcionesHttp, opcionesStdio } = require('../lib/instalables');
 
 function tmp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'instalables-'));
@@ -120,6 +120,17 @@ test('nombreFuncion y textoDeResultado', () => {
   assert.ok(nombreFuncion('x'.repeat(80), 'y').length <= 64);
   assert.strictEqual(textoDeResultado({ content: [{ type: 'text', text: 'a' }, { type: 'image' }] }), 'a\n[image]');
   assert.strictEqual(textoDeResultado({ isError: true, content: [{ type: 'text', text: 'mal' }] }), 'Error del plugin: mal');
+});
+
+test('opcionesStdio pasa el entorno completo al proceso del plugin (p. ej. EXA_API_KEY)', () => {
+  const env = { EXA_API_KEY: 'exa-secreta', PATH: '/usr/bin' };
+  assert.deepStrictEqual(opcionesStdio({ paquete: 'exa-mcp-server' }, env), {
+    command: 'npx',
+    args: ['-y', 'exa-mcp-server'],
+    stderr: 'ignore',
+    env,
+  });
+  assert.deepStrictEqual(opcionesStdio({ paquete: 'exa-mcp-server', args: ['--flag'] }, env).args, ['-y', 'exa-mcp-server', '--flag']);
 });
 
 test('opcionesHttp agrega Authorization desde la variable de entorno', () => {

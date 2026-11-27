@@ -122,6 +122,35 @@ test('runCycle parses ideas when the model wraps the JSON array in markdown fenc
   [contextPath, rolePath, ideasPath].forEach((p) => fs.unlinkSync(p));
 });
 
+test('runCycle reintenta una vez si la respuesta no es JSON válido y usa la corrección', async () => {
+  const contextPath = tempFile('context', '# Intelekia');
+  const rolePath = tempFile('role', 'Eres el buscador de tendencias.');
+  const ideasPath = tempFile('ideas', JSON.stringify([]));
+
+  let llamadas = 0;
+  const fakeCreateChatCompletion = async ({ messages }) => {
+    llamadas += 1;
+    if (llamadas === 1) return '[SIN BÚSQUEDA] no pude buscar nada hoy, lo siento.';
+    assert.match(messages.at(-1).content, /no fue un arreglo JSON válido/);
+    return JSON.stringify(['idea de respaldo 1', 'idea de respaldo 2']);
+  };
+
+  const result = await runCycle({
+    contextPath,
+    rolePath,
+    ideasPath,
+    apiKey: 'test-key',
+    model: 'gpt-4o-mini',
+    createChatCompletion: fakeCreateChatCompletion,
+  });
+
+  assert.equal(llamadas, 2);
+  assert.equal(result.addedIdeas.length, 2);
+  assert.equal(result.addedIdeas[0].texto, 'idea de respaldo 1');
+
+  [contextPath, rolePath, ideasPath].forEach((p) => fs.unlinkSync(p));
+});
+
 test('runCycle throws a clear error when the model returns non-JSON text', async () => {
   const contextPath = tempFile('context', '# Intelekia');
   const rolePath = tempFile('role', 'Eres el buscador de tendencias.');

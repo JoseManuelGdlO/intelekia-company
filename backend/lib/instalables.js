@@ -83,6 +83,16 @@ function opcionesHttp(plugin, env = process.env) {
   return { requestInit: { headers: { Authorization: `Bearer ${token}` } } };
 }
 
+/**
+ * Opciones del proceso para un plugin npm (stdio). Aparte para poder probarla sin el SDK real:
+ * el SDK de MCP, si no se le da un `env` explícito, solo hereda unas pocas variables "seguras"
+ * (PATH, HOME…) y nunca las del .env del proyecto (p. ej. EXA_API_KEY), aunque sí existan en
+ * `process.env` del backend.
+ */
+function opcionesStdio(plugin, env) {
+  return { command: 'npx', args: ['-y', plugin.paquete, ...(plugin.args || [])], stderr: 'ignore', env };
+}
+
 /** Conexión MCP real con el SDK oficial. Separada para poder simularla en pruebas. */
 async function conectarMcp(plugin, { env = process.env } = {}) {
   const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
@@ -93,7 +103,7 @@ async function conectarMcp(plugin, { env = process.env } = {}) {
     transport = new StreamableHTTPClientTransport(new URL(plugin.url), opcionesHttp(plugin, env));
   } else {
     const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
-    transport = new StdioClientTransport({ command: 'npx', args: ['-y', plugin.paquete, ...(plugin.args || [])], stderr: 'ignore' });
+    transport = new StdioClientTransport(opcionesStdio(plugin, env));
   }
   await client.connect(transport);
   return client;
@@ -409,4 +419,4 @@ function createInstalables({ dir, fetchImpl = (...a) => fetch(...a), conectar = 
   return { list, instalarSkill, quitarSkill, leerArchivoSkill, instalarPlugin, probarPlugin, quitarPlugin, llamar, paraAgente, cerrarTodo };
 }
 
-module.exports = { createInstalables, parseGithubUrl, parseFrontmatter, nombreFuncion, textoDeResultado, opcionesHttp };
+module.exports = { createInstalables, parseGithubUrl, parseFrontmatter, nombreFuncion, textoDeResultado, opcionesHttp, opcionesStdio };

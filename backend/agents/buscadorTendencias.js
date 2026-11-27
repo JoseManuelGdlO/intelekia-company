@@ -15,18 +15,36 @@ async function runCycle({ contextPath, rolePath, ideasPath, apiKey, model, creat
     `Ideas que ya existen (no las repitas):\n${JSON.stringify(existingTexts)}\n\n` +
     'Dame entre 3 y 5 ideas nuevas de post/reel.';
 
-  const raw = await createChatCompletion({
-    apiKey,
-    model,
-    messages: [
-      { role: 'system', content: role },
-      { role: 'user', content: userPrompt },
-    ],
-  });
+  const messages = [
+    { role: 'system', content: role },
+    { role: 'user', content: userPrompt },
+  ];
 
-  const nuevasIdeas = parseJsonArrayResponse(raw, {
-    emptyArrayErrorMessage: 'La respuesta del modelo no es un arreglo de ideas',
-  });
+  let raw = await createChatCompletion({ apiKey, model, messages });
+  let nuevasIdeas;
+  try {
+    nuevasIdeas = parseJsonArrayResponse(raw, {
+      emptyArrayErrorMessage: 'La respuesta del modelo no es un arreglo de ideas',
+    });
+  } catch (err) {
+    // A veces el modelo rompe el formato (p. ej. explica que no pudo buscar en vez de
+    // devolver el arreglo). Se le da una sola oportunidad de corregirlo antes de fallar el ciclo.
+    raw = await createChatCompletion({
+      apiKey,
+      model,
+      messages: [
+        ...messages,
+        { role: 'assistant', content: raw },
+        {
+          role: 'user',
+          content: `Tu respuesta anterior no fue un arreglo JSON válido (${err.message}). Responde de nuevo ÚNICAMENTE con el arreglo JSON de ideas, sin texto antes ni después.`,
+        },
+      ],
+    });
+    nuevasIdeas = parseJsonArrayResponse(raw, {
+      emptyArrayErrorMessage: 'La respuesta del modelo no es un arreglo de ideas',
+    });
+  }
 
   const addedIdeas = nuevasIdeas.map((texto, index) => ({
     id: `idea-${Date.now()}-${index}`,
