@@ -56,9 +56,6 @@ function repoDe(revision) {
 
 /** Cuenta cuántos 'fin' seguidos hay en la bitácora de un agente antes de toparse con un 'error' (o el inicio). */
 function rachaDeEventos(eventos) {
-  // Si el primer evento (el más antiguo) es un error, la racha está rota desde el inicio
-  if (eventos.length > 0 && eventos[0].tipo === 'error') return 0;
-
   let racha = 0;
   for (let i = eventos.length - 1; i >= 0; i -= 1) {
     if (eventos[i].tipo === 'error') break;

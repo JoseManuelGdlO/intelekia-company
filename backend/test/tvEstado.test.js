@@ -248,7 +248,7 @@ test('rachaDeEventos cuenta los "fin" seguidos desde el final hasta el primer "e
   assert.equal(rachaDeEventos([]), 0);
   assert.equal(rachaDeEventos([{ tipo: 'inicio' }, { tipo: 'fin' }]), 1);
   assert.equal(rachaDeEventos([{ tipo: 'fin' }, { tipo: 'error' }, { tipo: 'fin' }, { tipo: 'fin' }]), 2);
-  assert.equal(rachaDeEventos([{ tipo: 'error' }, { tipo: 'fin' }, { tipo: 'fin' }]), 0);
+  assert.equal(rachaDeEventos([{ tipo: 'error' }, { tipo: 'fin' }, { tipo: 'fin' }]), 2);
   assert.equal(rachaDeEventos([{ tipo: 'fin' }, { tipo: 'fin' }, { tipo: 'fin' }]), 3);
 });
 
