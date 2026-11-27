@@ -1,0 +1,12 @@
+{
+  "limiteUsd": null,
+  "avisadoEn": null,
+  "dias": {
+    "2026-11-27": {
+      "usd": 0.00360945,
+      "llamadas": 4,
+      "tokensEntrada": 20715,
+      "tokensSalida": 837
+    }
+  }
+}
