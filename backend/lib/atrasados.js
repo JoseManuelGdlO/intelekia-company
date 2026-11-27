@@ -95,6 +95,7 @@ function createAtrasadosFlow({
   pmId = 'pm',
   onPmAction = () => {},
   actividad = null,
+  registrarRachaAtrasados = null,
   now = () => new Date(),
 }) {
   function label(id) {
@@ -134,6 +135,7 @@ function createAtrasadosFlow({
       throw err;
     }
     const datos = agrupar(filas);
+    registrarRachaAtrasados?.(fecha, datos.total > 0);
     if (!datos.total) {
       act(origenId, 'resultado', 'No hay tickets atrasados: no hay nada que avisar');
       return { estado: 'sin_atrasados', motivo: 'No hay tickets atrasados', envios: [], ...datos };

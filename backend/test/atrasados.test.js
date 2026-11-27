@@ -34,7 +34,7 @@ test('el correo nombra a la persona, cuenta sus tickets y los lista con proyecto
   assert.match(redactarCorreo(beto, new Date('2026-11-07T18:00:00Z')).cuerpo, /Tienes un ticket atrasado:/);
 });
 
-function setup({ tools = { 'seguimiento-crm': ['baseDatos'], pm: ['correo'] }, canTalk = true, rows = ROWS, mailerConfigured = true } = {}) {
+function setup({ tools = { 'seguimiento-crm': ['baseDatos'], pm: ['correo'] }, canTalk = true, rows = ROWS, mailerConfigured = true, registrarRachaAtrasados } = {}) {
   const departments = [
     { id: 'comercial', agents: [{ id: 'seguimiento-crm', label: 'Seguimiento de Proyectos' }] },
     { id: 'administracion', agents: [{ id: 'pm', label: 'PM' }] },
@@ -69,6 +69,7 @@ function setup({ tools = { 'seguimiento-crm': ['baseDatos'], pm: ['correo'] }, c
     conversaciones,
     profiles: { hasTool: (id, h) => (tools[id] || []).includes(h), remember: (id, t) => remembered.push({ id, t }) },
     onPmAction: (id, patch) => pmActions.push({ id, patch }),
+    registrarRachaAtrasados,
     now: () => new Date('2026-11-07T18:00:00Z'),
   });
   return { flow, sent, conversaciones, remembered, pmActions, queries };
@@ -127,4 +128,27 @@ test('sin tickets atrasados no molesta a nadie ni registra conversación', async
   assert.equal(r.estado, 'sin_atrasados');
   assert.equal(sent.length, 0);
   assert.equal(conversaciones.list().length, 0);
+});
+
+test('registra en la racha que SÍ hubo atrasados hoy', async () => {
+  const llamadas = [];
+  const { flow } = setup({ registrarRachaAtrasados: (fecha, hubo) => llamadas.push({ fecha, hubo }) });
+  await flow.ejecutar();
+  assert.equal(llamadas.length, 1);
+  assert.equal(llamadas[0].hubo, true);
+  assert.equal(llamadas[0].fecha.toISOString(), '2026-11-07T18:00:00.000Z');
+});
+
+test('registra en la racha que NO hubo atrasados cuando la lista viene vacía', async () => {
+  const llamadas = [];
+  const { flow } = setup({ rows: [], registrarRachaAtrasados: (fecha, hubo) => llamadas.push({ fecha, hubo }) });
+  await flow.ejecutar();
+  assert.equal(llamadas.length, 1);
+  assert.equal(llamadas[0].hubo, false);
+});
+
+test('ejecutar() no truena si no se pasa registrarRachaAtrasados', async () => {
+  const { flow } = setup({ registrarRachaAtrasados: undefined });
+  const r = await flow.ejecutar();
+  assert.equal(r.estado, 'ok');
 });
