@@ -192,6 +192,7 @@
           <button class="perfil-tab" data-tab="skills" role="tab"><i data-icon="puzzle"></i> Skills y plugins <span id="perfil-skills-count"></span></button>
           <button class="perfil-tab" data-tab="herramientas" role="tab"><i data-icon="plug"></i> Herramientas <span id="perfil-tools-count"></span></button>
           <button class="perfil-tab" data-tab="memoria" role="tab"><i data-icon="notebook-pen"></i> Memoria <span id="perfil-mem-count"></span></button>
+          <button class="perfil-tab" data-tab="apariencia" role="tab"><i data-icon="image"></i> Apariencia</button>
         </div>
 
         <section class="perfil-pane active" data-pane="rol">
@@ -334,6 +335,27 @@
             <button id="perfil-mem-reload" class="btn ghost">↻ Recargar</button>
             <button id="perfil-mem-compress" class="btn ghost"><i data-icon="minimize-2"></i> Comprimir</button>
             <button id="perfil-mem-save" class="btn primary">Guardar memoria</button>
+          </div>
+        </section>
+
+        <section class="perfil-pane" data-pane="apariencia">
+          <p class="perfil-help">Cómo se ve este trabajador en la oficina 3D. Describe sus rasgos y genera su retrato
+            con IA (Higgsfield) — cada clic en "Generar retrato" gasta un crédito de tu cuenta.</p>
+          <div id="perfil-retrato-preview" class="perfil-retrato-preview"></div>
+          <label class="perfil-field">
+            <span>Género</span>
+            <select id="apariencia-genero">
+              <option value="mujer">Mujer</option>
+              <option value="hombre">Hombre</option>
+              <option value="no binario">No binario</option>
+            </select>
+          </label>
+          <label class="perfil-field"><span>Cabello</span><input id="apariencia-cabello" type="text" maxlength="200" placeholder="ej. corto y castaño" /></label>
+          <label class="perfil-field"><span>Rostro</span><input id="apariencia-rostro" type="text" maxlength="200" placeholder="ej. piel morena, lentes" /></label>
+          <label class="perfil-field"><span>Ropa</span><input id="apariencia-ropa" type="text" maxlength="200" placeholder="ej. blazer verde, blusa blanca" /></label>
+          <div class="perfil-actions">
+            <span id="apariencia-result" class="muted"></span>
+            <button id="apariencia-generar" class="btn primary">Generar retrato</button>
           </div>
         </section>
         <div id="perfil-toast"></div>

@@ -133,11 +133,16 @@ export function createPanel({ onSend, onForzar, onClose, onEdit, onActividadPagi
   let currentAgentId = null;
   let currentLabel = '';
 
-  function open(agentId, label, agentStatus, accent) {
+  function open(agentId, label, agentStatus, accent, retratoRuta) {
     currentAgentId = agentId;
     currentLabel = label;
     title.textContent = label;
-    avatar.textContent = label.charAt(0).toUpperCase();
+    if (retratoRuta) {
+      avatar.innerHTML = `<img src="${retratoRuta}" alt="" />`;
+    } else {
+      avatar.innerHTML = '';
+      avatar.textContent = label.charAt(0).toUpperCase();
+    }
     panel.style.setProperty('--accent', accent || '');
     chatLog.innerHTML = '';
     appendMessage('Sistema', `Estás hablando con ${label}.`);
