@@ -132,6 +132,10 @@ body.tv .label-layer.far .agent-name .name { max-width: calc(var(--u) * 16); }
 .tv-gasto.rojo .tv-gasto-num { color: var(--tv-rojo); }
 .tv-gasto.rojo .tv-barra-relleno { background: var(--tv-rojo); }
 
+.tv-rachas { height: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+.tv-rachas-cards { flex: 0 0 auto; max-height: 42%; grid-template-columns: 1fr 1fr; }
+.tv-rachas-agentes { flex: 1 1 auto; overflow: hidden; height: auto; }
+
 /* ---------- Ticker inferior ---------- */
 #tv-ticker {
   grid-area: ticker; overflow: hidden; white-space: nowrap;

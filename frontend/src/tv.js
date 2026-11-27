@@ -255,6 +255,7 @@ const VISTAS = [
   { id: 'tablero', titulo: '📊 Hoy en la oficina' },
   { id: 'actividad', titulo: '⚡ Actividad en vivo' },
   { id: 'gasto', titulo: '💵 Gasto de hoy' },
+  { id: 'rachas', titulo: '🔥 Rachas y próximos ciclos' },
 ];
 let vistaActual = 0;
 
@@ -327,6 +328,50 @@ function pintarGasto(gasto) {
     hijos.push(el('div', 'tv-gasto-sub', 'Sin límite diario'));
   }
   cont.replaceChildren(...hijos);
+}
+
+function faltanTexto(proxima, enCurso) {
+  if (enCurso) return 'en curso';
+  if (!proxima) return '—';
+  const ms = new Date(proxima).getTime() - Date.now();
+  if (!Number.isFinite(ms)) return '—';
+  if (ms <= 60000) return 'en breve';
+  const minutos = Math.round(ms / 60000);
+  if (minutos < 60) return `en ${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto ? `en ${horas}h ${resto}min` : `en ${horas}h`;
+}
+
+function pintarRachas(rachas, proximosCiclos) {
+  const tarjetas = [
+    { num: rachas.diasSinAtrasados ?? '—', label: 'Días sin tickets atrasados' },
+    { num: rachas.diasSinError ?? '—', label: 'Días sin ningún error' },
+  ];
+  const cont = $('tv-rachas-cards');
+  cont.replaceChildren(...tarjetas.map((t) => {
+    const card = el('div', 'tv-card');
+    card.append(el('div', 'tv-card-num', String(t.num)), el('div', 'tv-card-label', t.label));
+    return card;
+  }));
+
+  const porAgente = new Map((rachas.porAgente || []).map((p) => [p.agente, p.ciclosSeguidos]));
+  const lista = $('tv-rachas-agentes');
+  if (!proximosCiclos.length) {
+    lista.replaceChildren(el('li', 'tv-vacio', 'Sin agentes con ciclo automático.'));
+    return;
+  }
+  lista.replaceChildren(...proximosCiclos.map((p) => {
+    const li = el('li');
+    const ciclosSeguidos = porAgente.get(p.agente);
+    const racha = Number.isFinite(ciclosSeguidos) ? `${ciclosSeguidos} ciclos seguidos` : '';
+    li.append(
+      el('span', 'tv-act-hora', faltanTexto(p.proxima, p.enCurso)),
+      el('span', 'tv-act-agente', p.agente),
+      el('span', 'tv-act-texto', racha)
+    );
+    return li;
+  }));
 }
 
 // ---------- Ticker ----------
@@ -438,6 +483,10 @@ function normalizar(estado) {
     actividad: Array.isArray(estado?.actividad) ? estado.actividad : [],
     celebraciones: Array.isArray(estado?.celebraciones) ? estado.celebraciones : [],
     whatsapp: Array.isArray(estado?.whatsapp) ? estado.whatsapp : [],
+    proximosCiclos: Array.isArray(estado?.proximosCiclos) ? estado.proximosCiclos : [],
+    rachas: estado?.rachas && typeof estado.rachas === 'object'
+      ? estado.rachas
+      : { diasSinAtrasados: null, diasSinError: null, porAgente: [] },
   };
 }
 
@@ -457,6 +506,7 @@ function aplicarEstado(estado) {
   pintarSeguro('tablero', () => pintarTablero(estado.dia));
   pintarSeguro('actividad', () => pintarActividad(estado.actividad));
   pintarSeguro('gasto', () => pintarGasto(estado.gasto));
+  pintarSeguro('rachas', () => pintarRachas(estado.rachas, estado.proximosCiclos));
   pintarSeguro('ticker', () => pintarTicker(estado.actividad));
 
   pintarSeguro('escena', () => {
