@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { runCycle, chat, describeSuccess } = require('../agents/buscadorTendencias');
+const { runCycle, chat, describeSuccess, MAX_RONDAS } = require('../agents/buscadorTendencias');
 
 function tempFile(name, content) {
   const filePath = path.join(os.tmpdir(), `${name}-${Date.now()}-${Math.random()}`);
@@ -21,9 +21,10 @@ test('runCycle appends new ideas with estatus pendiente and does not duplicate e
     ])
   );
 
-  const fakeCreateChatCompletion = async ({ messages }) => {
+  const fakeCreateChatCompletion = async ({ messages, maxRondas }) => {
     assert.equal(messages[0].role, 'system');
     assert.match(messages[1].content, /idea vieja/);
+    assert.equal(maxRondas, MAX_RONDAS);
     return JSON.stringify(['idea nueva 1', 'idea nueva 2']);
   };
 
@@ -128,8 +129,9 @@ test('runCycle reintenta una vez si la respuesta no es JSON válido y usa la cor
   const ideasPath = tempFile('ideas', JSON.stringify([]));
 
   let llamadas = 0;
-  const fakeCreateChatCompletion = async ({ messages }) => {
+  const fakeCreateChatCompletion = async ({ messages, maxRondas }) => {
     llamadas += 1;
+    assert.equal(maxRondas, MAX_RONDAS);
     if (llamadas === 1) return '[SIN BÚSQUEDA] no pude buscar nada hoy, lo siento.';
     assert.match(messages.at(-1).content, /no fue un arreglo JSON válido/);
     return JSON.stringify(['idea de respaldo 1', 'idea de respaldo 2']);

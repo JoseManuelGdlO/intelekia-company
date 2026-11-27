@@ -2,6 +2,10 @@ const fs = require('fs');
 const { readIdeas, writeIdeas } = require('../lib/ideasStore');
 const { parseJsonArrayResponse } = require('../lib/parseJsonArrayResponse');
 
+// Su rol le pide varias búsquedas (tendencias + reels virales) y luego mandar un correo: más
+// rondas de herramientas que el límite genérico (3), o se queda sin rondas antes de llegar al correo.
+const MAX_RONDAS = 8;
+
 async function runCycle({ contextPath, rolePath, ideasPath, apiKey, model, createChatCompletion }) {
   const context = fs.readFileSync(contextPath, 'utf-8');
   const role = fs.readFileSync(rolePath, 'utf-8');
@@ -20,7 +24,7 @@ async function runCycle({ contextPath, rolePath, ideasPath, apiKey, model, creat
     { role: 'user', content: userPrompt },
   ];
 
-  let raw = await createChatCompletion({ apiKey, model, messages });
+  let raw = await createChatCompletion({ apiKey, model, messages, maxRondas: MAX_RONDAS });
   let nuevasIdeas;
   try {
     nuevasIdeas = parseJsonArrayResponse(raw, {
@@ -32,6 +36,7 @@ async function runCycle({ contextPath, rolePath, ideasPath, apiKey, model, creat
     raw = await createChatCompletion({
       apiKey,
       model,
+      maxRondas: MAX_RONDAS,
       messages: [
         ...messages,
         { role: 'assistant', content: raw },
@@ -94,4 +99,4 @@ function describeSuccess(result) {
   };
 }
 
-module.exports = { runCycle, chat, describeSuccess };
+module.exports = { runCycle, chat, describeSuccess, MAX_RONDAS };
