@@ -208,6 +208,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9e6; }
   width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0;
   font-weight: 800; font-size: 18px; color: #fff; background: var(--accent, var(--brand));
 }
+.panel-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .panel-heading { flex: 1; min-width: 0; }
 #panel h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status-chip {
@@ -386,6 +387,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9e6; }
 }
 .perfil-tab.active { color: var(--intelekia-navy); border-bottom-color: var(--intelekia-green); }
 .perfil-tab span { color: #8aa0a6; font-weight: 500; }
+.perfil-retrato-preview {
+  width: 160px; height: 160px; border-radius: 16px; overflow: hidden; display: grid; place-items: center;
+  background: rgba(0,0,0,0.04); color: #5b7178; font-size: 12.5px; text-align: center; padding: 8px;
+}
+.perfil-retrato-preview img { width: 100%; height: 100%; object-fit: cover; }
 .perfil-pane { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 12px; padding: 16px 22px 18px; overflow-y: auto; }
 .perfil-pane.active { display: flex; }
 .perfil-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
