@@ -90,7 +90,7 @@ const panel = createPanel({
 const perfilEditor = createPerfilEditor({
   accentOf: (departmentId) => hex(themeFor(departmentId, departmentsList.findIndex((d) => d.id === departmentId)).accent),
   onSaved: (perfil, { labelChanged }) => {
-    agentRetratos[perfil.id] = perfil.retrato || null;
+    agentRetratos[perfil.id] = perfil.retrato?.ruta || null;
     if (panel.getCurrentAgentId() === perfil.id) {
       panel.open(perfil.id, perfil.label, latestStatus[perfil.id], agentAccents[perfil.id], perfil.retrato?.ruta || null);
     }
