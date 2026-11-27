@@ -53,7 +53,7 @@ test('generarRetrato pasa el prompt como argumento separado (nunca por shell) y 
   const { url } = await client.generarRetrato({ apariencia: { genero: 'hombre', cabello: 'largo', rostro: 'barba', ropa: 'suéter; rm -rf /' } });
   assert.equal(url, 'https://cdn.example.com/x.png');
   assert.equal(capturedArgs[0], 'generate');
-  assert.ok(capturedArgs.includes('--remove_bg'));
+  assert.ok(!capturedArgs.includes('--remove_bg')); // nano_banana_flash no acepta este parámetro
   const promptIndex = capturedArgs.indexOf('--prompt');
   assert.match(capturedArgs[promptIndex + 1], /suéter; rm -rf \//); // literal text, not executed as a second command
 });

@@ -26,7 +26,8 @@ function createHiggsfieldClient({ exec = require('child_process').execFile, time
     const campo = (v) => (v && String(v).trim()) || 'sin especificar';
     return (
       'Cute stylized 3D rendered character, full body, standing pose, Pixar-like toon-shaded 3D render, ' +
-      'soft studio lighting, facing camera, clean cutout, game-character style, suitable for a virtual 3D office app. ' +
+      'soft studio lighting, facing camera, plain solid white background, no shadow, no floor, no props, ' +
+      'clean cutout look, game-character style, suitable for a virtual 3D office app. ' +
       `Género: ${campo(apariencia.genero)}. Cabello: ${campo(apariencia.cabello)}. ` +
       `Rostro: ${campo(apariencia.rostro)}. Ropa: ${campo(apariencia.ropa)}.`
     );
@@ -43,8 +44,6 @@ function createHiggsfieldClient({ exec = require('child_process').execFile, time
       '1:1',
       '--resolution',
       '2k',
-      '--remove_bg',
-      'true',
       '--wait',
       '--json',
     ]);
