@@ -27,6 +27,7 @@ const { createAprobacionesRouter } = require('./routes/aprobaciones');
 const { crearEjecutorRespuesta, AGENT_ID: RESPUESTAS_REDES_ID } = require('./agents/respuestasRedes');
 const { createCorreoRouter } = require('./routes/correo');
 const { createAtrasadosFlow } = require('./lib/atrasados');
+const { createRachaAtrasados } = require('./lib/rachaAtrasados');
 const { createActividadStore } = require('./lib/actividad');
 const { createGithubPlugin } = require('./lib/githubPlugin');
 const { createRevisionesPRRouter } = require('./routes/revisionesPR');
@@ -139,6 +140,8 @@ const teamSnapshot = createTeamSnapshot({
   profiles,
   database,
 });
+// Racha de días sin tickets atrasados, para el panel de rachas de la TV.
+const rachaAtrasados = createRachaAtrasados({ filePath: path.join(__dirname, 'state', 'racha-atrasados.json') });
 // Al iniciar cada ciclo, Seguimiento entrega los tickets atrasados al PM y el PM avisa por correo.
 const atrasadosFlow = createAtrasadosFlow({
   database,
@@ -150,6 +153,7 @@ const atrasadosFlow = createAtrasadosFlow({
   pmId: 'pm',
   onPmAction: (id, patch) => updateAgentStatus(STATUS_PATH, id, patch),
   actividad,
+  registrarRachaAtrasados: rachaAtrasados.registrar,
 });
 // Cliente directo (sin IA) a la API de Hostinger VPS, para el Monitor de Servidor.
 const hostingerClient = createHostingerClient({ apiToken: config.hostinger.apiToken, vpsId: config.hostinger.vpsId });
@@ -333,6 +337,8 @@ const tvEstado = createTvEstado({
   revisiones: revisorPRsAgent ? () => createRevisionesStore({ filePath: revisorPRsAgent.deps.revisionesPath }).lista() : null,
   aprobaciones,
   avisosWhatsapp,
+  scheduler,
+  leerRachaAtrasados: rachaAtrasados.leer,
   timeZone: process.env.TZ || 'America/Monterrey',
 });
 app.use('/api/tv', createTvRouter({ tvEstado }));
