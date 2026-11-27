@@ -163,7 +163,7 @@ const hostingerClient = createHostingerClient({ apiToken: config.hostinger.apiTo
 const googlePlaces = createGooglePlaces({ apiKey: config.googlePlaces.apiKey });
 // Cliente directo a la CLI de Higgsfield, para los retratos de los personajes.
 const higgsfield = createHiggsfieldClient({});
-const RETRATOS_DIR = path.join(ROOT, 'frontend', 'assets', 'retratos');
+const RETRATOS_DIR = path.join(__dirname, 'state', 'retratos');
 for (const agent of allAgents) {
   if ('notificarAtrasados' in agent.deps) agent.deps.notificarAtrasados = atrasadosFlow.ejecutar;
   if ('getTeamSnapshot' in agent.deps) {
@@ -374,6 +374,7 @@ if (monitorServidorAgent) {
 }
 app.use('/api/comunicacion', createComunicacionRouter({ comunicacion, conversaciones }));
 app.use(createWhatsappEstadoRouter({ whatsapp, recepcion: recepcionWhatsapp, avisos: avisosWhatsapp }));
+app.use('/assets/retratos', express.static(RETRATOS_DIR));
 app.use(express.static(path.join(ROOT, 'frontend')));
 
 // Genera un retrato aleatorio para cualquier agente que aún no tenga uno. Corre en segundo plano

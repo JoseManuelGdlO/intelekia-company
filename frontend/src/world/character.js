@@ -30,7 +30,14 @@ export function createCharacter({ agentId, rng, accent, crowd = null, retratoRut
   root.userData.agentId = agentId;
 
   // Retrato (siempre mira a cámara) o, si todavía no tiene uno, un círculo con su inicial.
-  const spriteTexture = retratoRuta ? new THREE.TextureLoader().load(retratoRuta) : fallbackAvatarTexture(agentId, accent);
+  // Si el retrato falla al cargar (p. ej. archivo borrado en un redeploy), cae al círculo con inicial
+  // en vez de dejar el sprite en blanco.
+  const spriteTexture = retratoRuta
+    ? new THREE.TextureLoader().load(retratoRuta, undefined, undefined, () => {
+        spriteMat.map = fallbackAvatarTexture(agentId, accent);
+        spriteMat.needsUpdate = true;
+      })
+    : fallbackAvatarTexture(agentId, accent);
   const spriteMat = new THREE.SpriteMaterial({ map: spriteTexture, transparent: true });
   const sprite = new THREE.Sprite(spriteMat);
   sprite.scale.set(1.0, 1.7, 1);
