@@ -47,6 +47,34 @@ test('getProfile de un agente base lee su archivo de rol', () => {
   assert.equal(profile.autonomous, null);
 });
 
+test('getProfile incluye apariencia vacía y retrato null por defecto', () => {
+  const { profiles } = setup();
+  const profile = profiles.getProfile('publicador');
+  assert.deepEqual(profile.apariencia, { genero: '', cabello: '', rostro: '', ropa: '' });
+  assert.equal(profile.retrato, null);
+});
+
+test('updateProfile guarda apariencia y la devuelve en getProfile', () => {
+  const { profiles } = setup();
+  const saved = profiles.updateProfile('publicador', { apariencia: { genero: 'mujer', cabello: 'corto', rostro: 'lentes', ropa: 'blazer' } });
+  assert.deepEqual(saved.apariencia, { genero: 'mujer', cabello: 'corto', rostro: 'lentes', ropa: 'blazer' });
+  assert.deepEqual(profiles.getProfile('publicador').apariencia, saved.apariencia);
+});
+
+test('updateProfile rechaza apariencia inválida sin escribir nada', () => {
+  const { profiles } = setup();
+  assert.throws(() => profiles.updateProfile('publicador', { apariencia: 'no-objeto' }), /apariencia debe ser un objeto/);
+  assert.deepEqual(profiles.getProfile('publicador').apariencia, { genero: '', cabello: '', rostro: '', ropa: '' });
+});
+
+test('setRetrato escribe directo sin pasar por updateProfile y retratoOf lo lee', () => {
+  const { profiles } = setup();
+  assert.equal(profiles.retratoOf('publicador'), null);
+  profiles.setRetrato('publicador', { ruta: '/assets/retratos/publicador.png', actualizadoEn: '2026-11-27T20:00:00.000Z' });
+  assert.deepEqual(profiles.retratoOf('publicador'), { ruta: '/assets/retratos/publicador.png', actualizadoEn: '2026-11-27T20:00:00.000Z' });
+  assert.deepEqual(profiles.getProfile('publicador').retrato, { ruta: '/assets/retratos/publicador.png', actualizadoEn: '2026-11-27T20:00:00.000Z' });
+});
+
 test('editar el rol de un agente base reescribe su archivo .md', () => {
   const { profiles, rolePath } = setup();
   profiles.updateProfile('publicador', { rol: 'Eres el Publicador, ahora con humor.' });
