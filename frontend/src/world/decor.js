@@ -103,7 +103,7 @@ function furnishRecepcion({ group, put, W, D, theme, rng, updatables }) {
   put(group, createReceptionDesk(accent), deskX, 0, -0.3);
   put(group, createChair(accent), deskX + 0.4, 0, -1.25);
   put(group, createLogoFrame(1.7, 1.2), deskX, 1.55, -D / 2 + 0.03);
-  put(group, createWindow(skylineTexture(rng), 1.8, 1.3), -0.4, 1.45, -D / 2 + 0.01);
+  put(group, createWindow(skylineTexture(), 1.8, 1.3), -0.4, 1.45, -D / 2 + 0.01);
   const clock = createClock(accent);
   put(group, clock.group, -W / 2 + 3.3, 1.35, -D / 2 + 0.04);
   updatables.push(clock.update);

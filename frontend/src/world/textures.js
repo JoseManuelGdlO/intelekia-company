@@ -23,6 +23,32 @@ function toTexture(c, repeat) {
   return t;
 }
 
+const loader = new THREE.TextureLoader();
+const loadedImages = {};
+
+/**
+ * Carga una imagen real de /assets/ambiente como textura de Three.js (una llamada a
+ * loader.load() por cada combinación nombre+repeat: el navegador cachea el archivo, así que
+ * no hay costo extra de red). No se usa .clone() de una textura aún cargando: Three.js solo
+ * actualiza el objeto Texture original cuando la imagen termina de cargar, así que clonar antes
+ * de eso deja al clon con una imagen vacía para siempre.
+ */
+function loadAmbienteTexture(name, repeat) {
+  const key = repeat ? `${name}|${repeat[0]}x${repeat[1]}` : name;
+  if (!loadedImages[key]) {
+    const t = loader.load(`/assets/ambiente/${name}`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    if (repeat) {
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(repeat[0], repeat[1]);
+    }
+    loadedImages[key] = t;
+  }
+  return loadedImages[key];
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -41,32 +67,14 @@ function fitFont(ctx, text, weight, maxSize, maxWidth) {
   } while (ctx.measureText(text).width > maxWidth && size > 16);
 }
 
-export function woodFloorTexture(base, rng, repeat) {
-  const { c, ctx } = makeCanvas(512, 512);
-  const plankH = 64;
-  for (let row = 0; row < 8; row += 1) {
-    let x = -Math.floor(rng() * 200);
-    while (x < 512) {
-      const len = 180 + Math.floor(rng() * 220);
-      ctx.fillStyle = hex(shade(base, (rng() - 0.5) * 0.2));
-      ctx.fillRect(x, row * plankH, len, plankH);
-      ctx.strokeStyle = 'rgba(60,35,15,0.10)';
-      ctx.lineWidth = 1;
-      for (let g = 0; g < 6; g += 1) {
-        const gy = row * plankH + 6 + rng() * (plankH - 12);
-        ctx.beginPath();
-        ctx.moveTo(x, gy);
-        ctx.bezierCurveTo(x + len * 0.3, gy + rng() * 6 - 3, x + len * 0.6, gy + rng() * 6 - 3, x + len, gy);
-        ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(40,25,10,0.35)';
-      ctx.fillRect(x, row * plankH, 2, plankH);
-      x += len;
-    }
-    ctx.fillStyle = 'rgba(40,25,10,0.3)';
-    ctx.fillRect(0, row * plankH, 512, 2);
-  }
-  return toTexture(c, repeat);
+/** Piso de madera real (foto generada), tileable. */
+export function woodFloorTexture(repeat) {
+  return loadAmbienteTexture('piso.jpg', repeat || [1, 1]);
+}
+
+/** Pared real (foto generada), tileable. */
+export function wallTexture(repeat) {
+  return loadAmbienteTexture('pared.jpg', repeat || [1, 1]);
 }
 
 export function signTexture(title, subtitle, accent) {
@@ -145,57 +153,9 @@ export function iconTexture(color) {
   return toTexture(c);
 }
 
-export function skylineTexture(rng) {
-  const { c, ctx } = makeCanvas(1024, 512);
-  const sky = ctx.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, '#6fb1e8');
-  sky.addColorStop(0.65, '#cfe7f7');
-  sky.addColorStop(1, '#f7e3c4');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 1024, 512);
-
-  ctx.fillStyle = 'rgba(255,240,200,0.9)';
-  ctx.beginPath();
-  ctx.arc(800, 120, 46, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  for (let i = 0; i < 5; i += 1) {
-    const cx = rng() * 1024;
-    const cy = 40 + rng() * 140;
-    for (let k = 0; k < 4; k += 1) {
-      ctx.beginPath();
-      ctx.ellipse(cx + k * 34, cy + (k % 2) * 8, 46, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Sierra de fondo
-  ctx.fillStyle = '#9db3c6';
-  ctx.beginPath();
-  ctx.moveTo(0, 512);
-  for (let x = 0; x <= 1024; x += 16) {
-    ctx.lineTo(x, 300 - Math.sin(x / 90) * 40 - Math.sin(x / 37) * 14);
-  }
-  ctx.lineTo(1024, 512);
-  ctx.fill();
-
-  let x = -10;
-  while (x < 1024) {
-    const w = 50 + rng() * 80;
-    const h = 120 + rng() * 230;
-    const tone = Math.floor(80 + rng() * 50);
-    ctx.fillStyle = `rgb(${tone - 10},${tone + 8},${tone + 30})`;
-    ctx.fillRect(x, 512 - h, w, h);
-    for (let wy = 512 - h + 12; wy < 500; wy += 20) {
-      for (let wx = x + 8; wx < x + w - 10; wx += 16) {
-        ctx.fillStyle = rng() < 0.3 ? 'rgba(255,225,140,0.9)' : 'rgba(255,255,255,0.18)';
-        ctx.fillRect(wx, wy, 8, 10);
-      }
-    }
-    x += w + 4 + rng() * 10;
-  }
-  return toTexture(c);
+/** Vista real de ciudad (foto generada) para las ventanas. */
+export function skylineTexture() {
+  return loadAmbienteTexture('skyline.jpg');
 }
 
 const NOTE_COLORS = ['#ffe066', '#ff8fab', '#8ecae6', '#b5e48c', '#ffd6a5'];

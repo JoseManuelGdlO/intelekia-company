@@ -3,6 +3,7 @@ import { letrerosDelDia } from './letreros.js';
 import { mat, box, at, shade, hashString, seededRandom } from './materials.js';
 import {
   woodFloorTexture,
+  wallTexture,
   signTexture,
   skylineTexture,
   whiteboardTexture,
@@ -76,15 +77,15 @@ export function buildShell({ group, W, D, theme, label, rng, sideSign = -1, floo
   const { put } = mirrorFor(sideSign);
   const accent = theme.accent;
 
-  // Piso (madera por defecto)
-  const map = floorMap || woodFloorTexture(theme.floor, rng, [W / 3, D / 3]);
+  // Piso (madera real por defecto)
+  const map = floorMap || woodFloorTexture([W / 3, D / 3]);
   const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.1, D), new THREE.MeshStandardMaterial({ map, roughness: 0.55 }));
   floor.position.y = -0.05;
   floor.receiveShadow = true;
   group.add(floor);
 
-  // Muros: fondo y exterior, con franja de color
-  const wallMat = mat(theme.wall, { roughness: 0.9 });
+  // Muros: fondo y exterior, con franja de color (pared real, misma en toda la oficina)
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTexture([Math.max(1, Math.round(W / 2.5)), Math.round(WALL_H / 1.2)]), roughness: 0.9 });
   const accentMat = mat(accent, { roughness: 0.6 });
   const trimMat = mat(shade(theme.wall, -0.35));
   const capMat = mat(0xffffff);
@@ -169,7 +170,7 @@ export function buildRoom({ department, theme, centerX, centerZ = 0, width, dept
   buildShell({ group, W, D, theme, label: label || department.label, rng, sideSign });
 
   // Ventana con vista a la ciudad
-  put(group, createWindow(skylineTexture(rng), 1.8, 1.3), 0.95, 1.45, -D / 2 + 0.01);
+  put(group, createWindow(skylineTexture(), 1.8, 1.3), 0.95, 1.45, -D / 2 + 0.01);
 
   // Pizarrón
   put(group, createWhiteboard(whiteboardTexture(theme.board, accent, rng)), W / 2 - 1.6, 1.5, -D / 2 + 0.03);
