@@ -54,6 +54,19 @@ function repoDe(revision) {
   return m ? m[1] : '';
 }
 
+/** Cuenta cuántos 'fin' seguidos hay en la bitácora de un agente antes de toparse con un 'error' (o el inicio). */
+function rachaDeEventos(eventos) {
+  // Si el primer evento (el más antiguo) es un error, la racha está rota desde el inicio
+  if (eventos.length > 0 && eventos[0].tipo === 'error') return 0;
+
+  let racha = 0;
+  for (let i = eventos.length - 1; i >= 0; i -= 1) {
+    if (eventos[i].tipo === 'error') break;
+    if (eventos[i].tipo === 'fin') racha += 1;
+  }
+  return racha;
+}
+
 function createTvEstado({
   estadoOficina,
   departamentos,
@@ -65,6 +78,8 @@ function createTvEstado({
   revisiones = null,
   aprobaciones,
   avisosWhatsapp = null,
+  scheduler = null,
+  leerRachaAtrasados = null,
   now = () => new Date(),
   timeZone = 'America/Monterrey',
 }) {
@@ -166,10 +181,42 @@ function createTvEstado({
         }))
       : [];
 
-    return { oficina, gasto, departamentos: departamentosPublicos, dia, actividad: actividadPublica, celebraciones, whatsapp };
+    const proximosRaw = seguro(() => (scheduler ? scheduler.proximos() : {}), {});
+    const proximosCiclos = Object.entries(proximosRaw)
+      .filter(([, info]) => info && info.cadaHoras)
+      .map(([agentId, info]) => ({
+        agente: etiquetas[agentId] || agentId,
+        cadaHoras: info.cadaHoras,
+        proxima: info.proxima || null,
+        enCurso: Boolean(info.enCurso),
+      }));
+
+    const diasEntre = (desde, hasta) => {
+      if (!desde) return null;
+      const ms = Date.parse(hasta) - Date.parse(desde);
+      return Number.isFinite(ms) ? Math.max(0, Math.round(ms / DIA_MS)) : null;
+    };
+
+    const errorReciente = ultimos.find((e) => e.tipo === 'error');
+    const diasSinError = errorReciente ? diasEntre(diaLocal(errorReciente.fecha), hoy) : null;
+
+    const rachaAtrasadosInfo = seguro(() => (leerRachaAtrasados ? leerRachaAtrasados() : null), null) || { ultimoDiaConAtrasados: null };
+    const diasSinAtrasados = diasEntre(rachaAtrasadosInfo.ultimoDiaConAtrasados, hoy);
+
+    const rachaPorAgente = [];
+    deptos.forEach((d) =>
+      lista(d.agents).forEach((a) => {
+        const eventosAgente = lista(seguro(() => actividad.list(a.id, { limite: Infinity }), []));
+        rachaPorAgente.push({ agente: etiquetas[a.id] || a.id, ciclosSeguidos: rachaDeEventos(eventosAgente) });
+      })
+    );
+
+    const rachas = { diasSinAtrasados, diasSinError, porAgente: rachaPorAgente };
+
+    return { oficina, gasto, departamentos: departamentosPublicos, dia, actividad: actividadPublica, celebraciones, whatsapp, proximosCiclos, rachas };
   }
 
   return { estado };
 }
 
-module.exports = { createTvEstado, limpiarTexto };
+module.exports = { createTvEstado, limpiarTexto, rachaDeEventos };

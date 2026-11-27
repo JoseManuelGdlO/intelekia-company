@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createTvEstado, limpiarTexto } = require('../lib/tvEstado');
+const { createTvEstado, limpiarTexto, rachaDeEventos } = require('../lib/tvEstado');
 const { createActividadStore } = require('../lib/actividad');
 
 // 2026-11-11 10:00 en Monterrey (UTC-6).
@@ -83,7 +83,7 @@ test('limpiarTexto quita correos, URLs y teléfonos, colapsa espacios y recorta 
 
 test('estado devuelve exactamente la forma pública', () => {
   const e = createTvEstado(deps()).estado();
-  assert.deepEqual(Object.keys(e).sort(), ['actividad', 'celebraciones', 'departamentos', 'dia', 'gasto', 'oficina', 'whatsapp']);
+  assert.deepEqual(Object.keys(e).sort(), ['actividad', 'celebraciones', 'departamentos', 'dia', 'gasto', 'oficina', 'proximosCiclos', 'rachas', 'whatsapp']);
   assert.deepEqual(e.oficina, { abierta: true, puedeTrabajar: true, motivo: 'Dentro de horario (09:00–18:00).', entrada: '09:00', salida: '18:00' });
   assert.deepEqual(e.gasto, { usd: 1.2, limiteUsd: 5, excedido: false });
   assert.deepEqual(e.departamentos, [
@@ -94,6 +94,15 @@ test('estado devuelve exactamente la forma pública', () => {
   for (const c of e.celebraciones) assert.deepEqual(Object.keys(c).sort(), ['id', 'texto', 'tipo']);
   const json = JSON.stringify(e);
   assert.doesNotMatch(json, /sk-secreto|ana@|detalle secreto|Juan Pérez|Fulano|Aromas/);
+  assert.deepEqual(e.proximosCiclos, []); // deps() no pasa scheduler
+  assert.deepEqual(e.rachas, {
+    diasSinAtrasados: null, // deps() no pasa leerRachaAtrasados
+    diasSinError: null, // la bitácora de deps() no tiene ningún evento 'error'
+    porAgente: [
+      { agente: 'Publicador', ciclosSeguidos: 0 },
+      { agente: 'Cotizador', ciclosSeguidos: 0 },
+    ],
+  });
 });
 
 test('contadores del día usan el día local (no UTC)', () => {
@@ -194,6 +203,8 @@ test('una fuente que falla deja ceros o vacío, nunca rompe', () => {
   assert.deepEqual(e.departamentos, []);
   assert.deepEqual(e.gasto, { usd: 0, limiteUsd: null, excedido: false });
   assert.equal(typeof e.oficina.puedeTrabajar, 'boolean');
+  assert.deepEqual(e.proximosCiclos, []);
+  assert.deepEqual(e.rachas, { diasSinAtrasados: null, diasSinError: null, porAgente: [] });
 });
 
 test('sin revisor de PRs (revisiones null) cuenta cero', () => {
@@ -231,4 +242,64 @@ test('whatsapp: solo id, fecha y trabajador (nunca número ni texto)', () => {
   assert.equal(wa[0].agente, 'Cotizador');
   assert.equal(wa[1].agente, null);
   wa.forEach((a) => assert.deepEqual(Object.keys(a).sort(), ['agente', 'fecha', 'id']));
+});
+
+test('rachaDeEventos cuenta los "fin" seguidos desde el final hasta el primer "error"', () => {
+  assert.equal(rachaDeEventos([]), 0);
+  assert.equal(rachaDeEventos([{ tipo: 'inicio' }, { tipo: 'fin' }]), 1);
+  assert.equal(rachaDeEventos([{ tipo: 'fin' }, { tipo: 'error' }, { tipo: 'fin' }, { tipo: 'fin' }]), 2);
+  assert.equal(rachaDeEventos([{ tipo: 'error' }, { tipo: 'fin' }, { tipo: 'fin' }]), 0);
+  assert.equal(rachaDeEventos([{ tipo: 'fin' }, { tipo: 'fin' }, { tipo: 'fin' }]), 3);
+});
+
+test('proximosCiclos sale de scheduler.proximos(), con la etiqueta del agente y sin los que no tienen ciclo', () => {
+  const scheduler = {
+    proximos: () => ({
+      publicador: { cadaHoras: 6, proxima: '2026-11-11T22:00:00.000Z', enCurso: false },
+      cotizador: { cadaHoras: null, proxima: null, enCurso: false }, // sin ciclo automático: se excluye
+      'revisor-prs': { cadaHoras: 0.08, proxima: '2026-11-11T16:05:00.000Z', enCurso: true },
+    }),
+  };
+  const { proximosCiclos } = createTvEstado(deps({ scheduler })).estado();
+  assert.deepEqual(proximosCiclos, [
+    { agente: 'Publicador', cadaHoras: 6, proxima: '2026-11-11T22:00:00.000Z', enCurso: false },
+    { agente: 'revisor-prs', cadaHoras: 0.08, proxima: '2026-11-11T16:05:00.000Z', enCurso: true }, // sin etiqueta conocida: usa el id
+  ]);
+});
+
+test('diasSinError cuenta desde el último evento tipo error de CUALQUIER agente', () => {
+  const eventos = [
+    { agentId: 'publicador', tipo: 'inicio', fecha: hace(50), texto: 'x' },
+    { agentId: 'cotizador', tipo: 'error', fecha: hace(26), texto: '❌ falló' }, // hace poco más de 1 día local
+    { agentId: 'publicador', tipo: 'fin', fecha: hace(1), texto: 'ok' },
+  ];
+  const { rachas } = createTvEstado(deps({ actividad: actividadCon(eventos) })).estado();
+  assert.equal(rachas.diasSinError, 1);
+});
+
+test('diasSinAtrasados sale de leerRachaAtrasados(), null si nunca se ha registrado', () => {
+  const sinRegistro = createTvEstado(deps({ leerRachaAtrasados: () => ({ ultimoDiaConAtrasados: null }) })).estado();
+  assert.equal(sinRegistro.rachas.diasSinAtrasados, null);
+
+  // AHORA es 2026-11-11 10:00 local; "hace 2 días" local (en Monterrey) es 2026-11-09.
+  const conRegistro = createTvEstado(deps({ leerRachaAtrasados: () => ({ ultimoDiaConAtrasados: '2026-11-09' }) })).estado();
+  assert.equal(conRegistro.rachas.diasSinAtrasados, 2);
+});
+
+test('rachas.porAgente cuenta fin seguidos por cada agente, independiente de los demás', () => {
+  const eventos = [
+    { agentId: 'publicador', tipo: 'inicio', fecha: hace(5), texto: 'x' },
+    { agentId: 'publicador', tipo: 'fin', fecha: hace(4), texto: 'ok' },
+    { agentId: 'publicador', tipo: 'inicio', fecha: hace(3), texto: 'x' },
+    { agentId: 'publicador', tipo: 'fin', fecha: hace(2), texto: 'ok' },
+    { agentId: 'cotizador', tipo: 'inicio', fecha: hace(3), texto: 'x' },
+    { agentId: 'cotizador', tipo: 'error', fecha: hace(2.5), texto: 'falló' },
+    { agentId: 'cotizador', tipo: 'inicio', fecha: hace(1), texto: 'x' },
+    { agentId: 'cotizador', tipo: 'fin', fecha: hace(0.5), texto: 'ok' },
+  ];
+  const { rachas } = createTvEstado(deps({ actividad: actividadCon(eventos) })).estado();
+  assert.deepEqual(rachas.porAgente, [
+    { agente: 'Publicador', ciclosSeguidos: 2 },
+    { agente: 'Cotizador', ciclosSeguidos: 1 },
+  ]);
 });
