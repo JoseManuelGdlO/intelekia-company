@@ -196,6 +196,7 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
         rng: seededRandom(hashString(agent.id) ^ 0x9e3779b9),
         accent: theme.accent,
         crowd: crowdFor(agent.id, department.id),
+        retratoRuta: agent.retrato,
       });
       character.setSeat(seat, route);
       people.set(agent.id, character);
@@ -209,10 +210,10 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
       tagEl.addEventListener('pointerenter', () => setHovered(agent.id));
       tagEl.addEventListener('pointerleave', () => setHovered(null));
       const tag = new CSS2DObject(tagEl);
-      tag.position.set(0, 0.55, 0);
-      character.head.add(tag);
+      tag.position.set(0, 1.85, 0);
+      character.root.add(tag);
 
-      character.root.traverse((o) => o.isMesh && pickables.push(o));
+      character.root.traverse((o) => (o.isMesh || o.isSprite) && pickables.push(o));
       pickTargets.forEach((obj) => obj.traverse((o) => o.isMesh && pickables.push(o)));
 
       agents[agent.id] = {
