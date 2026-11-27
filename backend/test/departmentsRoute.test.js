@@ -44,8 +44,8 @@ test('sanitizeDepartments strips module and deps, keeping only id/label', () => 
       id: 'marketing',
       label: 'Marketing',
       agents: [
-        { id: 'buscador-tendencias', label: 'Buscador de Tendencias' },
-        { id: 'publicador', label: 'Publicador' },
+        { id: 'buscador-tendencias', label: 'Buscador de Tendencias', retrato: null },
+        { id: 'publicador', label: 'Publicador', retrato: null },
       ],
     },
   ]);
@@ -53,6 +53,12 @@ test('sanitizeDepartments strips module and deps, keeping only id/label', () => 
   const serialized = JSON.stringify(sanitized);
   assert.doesNotMatch(serialized, /sk-secret/);
   assert.doesNotMatch(serialized, /secret\/path/);
+});
+
+test('sanitizeDepartments pasa la ruta del retrato cuando retratoDe la devuelve', () => {
+  const sanitized = sanitizeDepartments(FAKE_DEPARTMENTS, { retratoDe: (id) => (id === 'publicador' ? '/assets/retratos/publicador.png' : null) });
+  assert.equal(sanitized[0].agents[0].retrato, null);
+  assert.equal(sanitized[0].agents[1].retrato, '/assets/retratos/publicador.png');
 });
 
 test('departments handler responds with the sanitized departments list', () => {
@@ -63,7 +69,7 @@ test('departments handler responds with the sanitized departments list', () => {
 
   assert.equal(res.body.length, 1);
   assert.equal(res.body[0].id, 'marketing');
-  assert.equal(Object.keys(res.body[0].agents[0]).length, 2);
+  assert.equal(Object.keys(res.body[0].agents[0]).length, 3);
 });
 
 test('create-agent handler responds 201 with the new agent on success', () => {

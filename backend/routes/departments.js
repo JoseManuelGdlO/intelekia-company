@@ -1,16 +1,16 @@
 const express = require('express');
 
-function sanitizeDepartments(departments) {
+function sanitizeDepartments(departments, { retratoDe = () => null } = {}) {
   return departments.map((dept) => ({
     id: dept.id,
     label: dept.label,
-    agents: dept.agents.map((agent) => ({ id: agent.id, label: agent.label })),
+    agents: dept.agents.map((agent) => ({ id: agent.id, label: agent.label, retrato: retratoDe(agent.id) })),
   }));
 }
 
-function createDepartmentsHandler({ departments }) {
+function createDepartmentsHandler({ departments, retratoDe }) {
   return (req, res) => {
-    res.json(sanitizeDepartments(departments));
+    res.json(sanitizeDepartments(departments, { retratoDe }));
   };
 }
 
@@ -96,9 +96,9 @@ function createCompressMemoryHandler({ compressMemory }) {
   };
 }
 
-function createDepartmentsRouter({ departments, createCustomAgent, updateCustomAgent, getMemory, setMemory, compressMemory }) {
+function createDepartmentsRouter({ departments, createCustomAgent, updateCustomAgent, getMemory, setMemory, compressMemory, retratoDe }) {
   const router = express.Router();
-  router.get('/', createDepartmentsHandler({ departments }));
+  router.get('/', createDepartmentsHandler({ departments, retratoDe }));
   router.post('/:departmentId/agents', createCreateAgentHandler({ createCustomAgent }));
   router.patch('/:departmentId/agents/:agentId', createUpdateAgentHandler({ updateCustomAgent }));
   router.get('/:departmentId/agents/:agentId/memory', createGetMemoryHandler({ getMemory }));
