@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { SkeletonUtils } from 'three/addons/utils/SkeletonUtils.js';
 import { keepDynamic, mergeStatic } from './optimize.js';
 
 const WALK_SPEED = 1.15;
@@ -10,6 +12,21 @@ const MAX_WAIT = 3.5;
 const DETOURS = [-0.6, 0.6, -1.15, 1.15];
 const HALF_PI = Math.PI / 2;
 
+const loader = new GLTFLoader();
+// Una sola carga de red por look, sin importar cuántos agentes lo compartan.
+const lookCache = new Map();
+
+function loadLook(lookId) {
+  if (!lookCache.has(lookId)) {
+    const url = `/assets/personajes/look-${String(lookId).padStart(2, '0')}.glb`;
+    lookCache.set(
+      lookId,
+      new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject))
+    );
+  }
+  return lookCache.get(lookId);
+}
+
 function angleDiff(a, b) {
   let d = a - b;
   while (d > Math.PI) d -= Math.PI * 2;
@@ -18,33 +35,15 @@ function angleDiff(a, b) {
 }
 
 /**
- * Persona representada con un sprite (retrato generado por Higgsfield, o un círculo con su
- * inicial mientras no tenga uno) que siempre mira hacia la cámara. Toda la lógica de movimiento
- * y de estados (caminar a la zona de café y volver, esquivar a los demás, anillo de estatus,
- * hover/selección, conversación) se conserva igual que en el rig procedural anterior.
- * `crowd` (opcional) le dice dónde están los demás y le reparte lugares libres en la zona de café,
- * para que nunca ocupen el mismo espacio.
+ * Persona representada con un modelo 3D real (uno de los 12 looks del catálogo de Meshy.ai, cada
+ * uno con su propia animación de caminar ya incluida). Toda la lógica de movimiento y de estados
+ * (caminar a la zona de café y volver, esquivar a los demás, anillo de estatus, hover/selección,
+ * conversación) se conserva igual que antes. `crowd` (opcional) le dice dónde están los demás y le
+ * reparte lugares libres en la zona de café, para que nunca ocupen el mismo espacio.
  */
-export function createCharacter({ agentId, rng, accent, crowd = null, retratoRuta = null }) {
+export function createCharacter({ agentId, rng, accent, crowd = null, lookId = null }) {
   const root = new THREE.Group();
   root.userData.agentId = agentId;
-
-  // Retrato (siempre mira a cámara) o, si todavía no tiene uno, un círculo con su inicial.
-  // Si el retrato falla al cargar (p. ej. archivo borrado en un redeploy), cae al círculo con inicial
-  // en vez de dejar el sprite en blanco.
-  const spriteTexture = retratoRuta
-    ? new THREE.TextureLoader().load(retratoRuta, undefined, undefined, () => {
-        spriteMat.map = fallbackAvatarTexture(agentId, accent);
-        spriteMat.needsUpdate = true;
-      })
-    : fallbackAvatarTexture(agentId, accent);
-  const spriteMat = new THREE.SpriteMaterial({ map: spriteTexture, transparent: true });
-  const sprite = new THREE.Sprite(spriteMat);
-  sprite.scale.set(1.0, 1.7, 1);
-  sprite.position.y = 0.85;
-  sprite.center.set(0.5, 0);
-  sprite.userData.agentId = agentId;
-  root.add(sprite);
 
   // Anillo de estatus en el piso
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x9aa0a6, transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false });
@@ -55,11 +54,31 @@ export function createCharacter({ agentId, rng, accent, crowd = null, retratoRut
   ring.userData.agentId = agentId;
   root.add(ring);
   ring.castShadow = false;
-  // Ya no hay piezas dinámicas por articulación que fusionar aparte, pero se deja la marca y la
-  // fusión aplicadas sobre lo que queda (no hacen nada dañino: el anillo es transparente y el
-  // sprite no es una Mesh, así que mergeStatic no tiene nada que fusionar aquí).
   keepDynamic(ring);
   mergeStatic(root);
+
+  // El modelo 3D se agrega cuando termine de cargar (asíncrono); el esqueleto animado nunca se
+  // fusiona con mergeStatic (isSkinnedMesh queda siempre excluido), así que no hace falta volver
+  // a llamarlo después de agregarlo.
+  let mixer = null;
+  let walkAction = null;
+  const resolvedLookId = Number.isInteger(lookId) ? lookId : 0;
+  loadLook(resolvedLookId).then((gltf) => {
+    const model = SkeletonUtils.clone(gltf.scene);
+    model.userData.agentId = agentId;
+    model.traverse((o) => {
+      if (o.isMesh) o.userData.agentId = agentId;
+    });
+    root.add(model);
+    const clip = gltf.animations[0];
+    if (clip) {
+      mixer = new THREE.AnimationMixer(model);
+      walkAction = mixer.clipAction(clip);
+      walkAction.play();
+      mixer.update(0); // aplica la pose inicial del ciclo (se ve como un alto natural a medio paso)
+      walkAction.paused = true;
+    }
+  });
 
   const state = {
     status: 'idle',
@@ -75,7 +94,6 @@ export function createCharacter({ agentId, rng, accent, crowd = null, retratoRut
     nextOutingAt: 8 + rng() * 35,
     hovered: false,
     selected: false,
-    lookAt: null,
     waited: 0,
   };
 
@@ -260,8 +278,11 @@ export function createCharacter({ agentId, rng, accent, crowd = null, retratoRut
     const s = state.selected ? 1.25 : state.hovered ? 1.15 : 1;
     ring.scale.setScalar(ring.scale.x + (s - ring.scale.x) * f);
 
-    // Un pequeño respiro vertical para que no se sienta un recorte inerte.
-    sprite.position.y = 0.85 + Math.sin(t * 1.4 + root.position.x * 3) * 0.015;
+    if (walkAction) {
+      const isWalking = state.mode === 'walking';
+      walkAction.paused = !isWalking;
+      if (isWalking) mixer.update(dt);
+    }
   }
 
   return {
@@ -278,30 +299,9 @@ export function createCharacter({ agentId, rng, accent, crowd = null, retratoRut
     },
     /** Lo que está haciendo físicamente (para la etiqueta). */
     activity: () => (state.mode === 'seated' ? null : 'coffee'),
-    /** Posición de mundo hacia la que "voltearía" (ya no gira la cabeza; el sprite siempre mira a cámara). */
-    setLookAt: (v) => {
-      state.lookAt = v;
-    },
-    focusPoint: (target) => sprite.getWorldPosition(target),
+    /** Ya no aplica: un modelo 3D real no gira la cabeza por separado del cuerpo. Se conserva como
+     * no-op porque scene.js la sigue llamando para la animación de conversación. */
+    setLookAt: () => {},
+    focusPoint: (target) => target.set(root.position.x, 1.2, root.position.z),
   };
-}
-
-/** Avatar de respaldo (círculo con la inicial) para un agente sin retrato generado todavía. */
-function fallbackAvatarTexture(agentId, accent) {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = `#${accent.toString(16).padStart(6, '0')}`;
-  ctx.beginPath();
-  ctx.arc(128, 128, 120, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 120px "Segoe UI", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText((agentId[0] || '?').toUpperCase(), 128, 136);
-  const texture = new THREE.CanvasTexture(c);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
 }

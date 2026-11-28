@@ -196,7 +196,7 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
         rng: seededRandom(hashString(agent.id) ^ 0x9e3779b9),
         accent: theme.accent,
         crowd: crowdFor(agent.id, department.id),
-        retratoRuta: agent.retrato,
+        lookId: agent.lookId,
       });
       character.setSeat(seat, route);
       people.set(agent.id, character);
