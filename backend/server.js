@@ -13,7 +13,7 @@ const { createComunicacionStore } = require('./lib/comunicacionStore');
 const { createConversacionesStore } = require('./lib/conversacionesStore');
 const { createColleagues } = require('./lib/colleagues');
 const { createComunicacionRouter } = require('./routes/comunicacion');
-const { createAgentProfiles } = require('./lib/agentProfiles');
+const { createAgentProfiles, TOTAL_LOOKS } = require('./lib/agentProfiles');
 const { createInstalables } = require('./lib/instalables');
 const { createInstalablesRouter } = require('./routes/instalables');
 const { createPerfilesRouter } = require('./routes/perfiles');
@@ -33,8 +33,7 @@ const { createGithubPlugin } = require('./lib/githubPlugin');
 const { createRevisionesPRRouter } = require('./routes/revisionesPR');
 const { createHostingerClient } = require('./lib/hostingerClient');
 const { createServidorEstadoRouter } = require('./routes/servidorEstado');
-const { createHiggsfieldClient } = require('./lib/higgsfieldClient');
-const { generarFaltantes } = require('./lib/retratos');
+const { asignarLooksFaltantes } = require('./lib/looks');
 const { createWhatsapp } = require('./lib/whatsapp');
 const { createGooglePlaces } = require('./lib/googlePlaces');
 const { createVoz } = require('./lib/voz');
@@ -161,9 +160,6 @@ const atrasadosFlow = createAtrasadosFlow({
 const hostingerClient = createHostingerClient({ apiToken: config.hostinger.apiToken, vpsId: config.hostinger.vpsId });
 // Cliente directo a Google Places (sin IA), para el Buscador de Prospectos.
 const googlePlaces = createGooglePlaces({ apiKey: config.googlePlaces.apiKey });
-// Cliente directo a la CLI de Higgsfield, para los retratos de los personajes.
-const higgsfield = createHiggsfieldClient({});
-const RETRATOS_DIR = path.join(__dirname, 'state', 'retratos');
 for (const agent of allAgents) {
   if ('notificarAtrasados' in agent.deps) agent.deps.notificarAtrasados = atrasadosFlow.ejecutar;
   if ('getTeamSnapshot' in agent.deps) {
@@ -357,10 +353,10 @@ app.use(
     getMemory: customAgentsRegistry.getMemory,
     setMemory: customAgentsRegistry.setMemory,
     compressMemory: customAgentsRegistry.compressMemory,
-    retratoDe: (agentId) => profiles.retratoOf(agentId)?.ruta || null,
+    lookIdDe: (agentId) => profiles.lookOf(agentId),
   })
 );
-app.use('/api/perfiles', createPerfilesRouter({ profiles, higgsfield, assetsDir: RETRATOS_DIR }));
+app.use('/api/perfiles', createPerfilesRouter({ profiles }));
 app.use('/api/instalables', createInstalablesRouter({ instalables }));
 app.use('/api/base-datos', createBaseDatosRouter({ database }));
 app.use('/api/correo', createCorreoRouter({ mailer }));
@@ -374,18 +370,16 @@ if (monitorServidorAgent) {
 }
 app.use('/api/comunicacion', createComunicacionRouter({ comunicacion, conversaciones }));
 app.use(createWhatsappEstadoRouter({ whatsapp, recepcion: recepcionWhatsapp, avisos: avisosWhatsapp }));
-app.use('/assets/retratos', express.static(RETRATOS_DIR));
 app.use(express.static(path.join(ROOT, 'frontend')));
 
-// Genera un retrato aleatorio para cualquier agente que aún no tenga uno. Corre en segundo plano
-// (nunca bloquea el arranque del servidor) y, si Higgsfield no está configurado, no hace nada.
-generarFaltantes({
+// Asigna un look aleatorio a cualquier agente que aún no tenga uno. Es una elección de índice en
+// memoria (no llama a ninguna API ni gasta créditos), así que corre de forma síncrona aquí mismo.
+asignarLooksFaltantes({
   agentIds: allAgents.map((a) => a.id),
   profiles,
-  higgsfield,
-  assetsDir: RETRATOS_DIR,
-  log: (msg) => actividad.log('oficina', 'nota', `🖼️ ${msg}`),
-}).catch((err) => console.error('Error generando retratos automáticos:', err.message));
+  totalLooks: TOTAL_LOOKS,
+  log: (msg) => actividad.log('oficina', 'nota', `🧑‍🤝‍🧑 ${msg}`),
+});
 
 app.listen(config.port, () => {
   console.log(`Servidor corriendo en http://localhost:${config.port}`);
