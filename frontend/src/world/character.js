@@ -56,11 +56,16 @@ function applyLook(model, lookId) {
     model.traverse((o) => {
       if (o.name === 'parpado' || !o.isMesh) return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
-      mats.forEach((m) => {
-        if (!m || !m.map) return;
-        m.map = tex;
-        m.needsUpdate = true;
+      // SkeletonUtils.clone comparte el material. Sin una copia, el último look
+      // pinta a los doce personajes con la misma ropa.
+      const next = mats.map((m) => {
+        if (!m || !m.map) return m;
+        const copy = m.clone();
+        copy.map = tex;
+        copy.needsUpdate = true;
+        return copy;
       });
+      o.material = Array.isArray(o.material) ? next : next[0];
     });
   };
   textureLoader.load(urlFor(id), paint, undefined, () => {
@@ -136,7 +141,11 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
     for (const side of [-1, 1]) {
       const lid = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.025), mat);
       lid.name = 'parpado';
-      lid.position.set(side * 0.035, 0.08, 0.06);
+      // El hueso Head está en el esqueleto a escala 0.01 (centímetros). La malla
+      // compensa con escala 100; el párpado, que cuelga del hueso, tiene que
+      // hablar en centímetros y compensar igual, o queda de un milímetro en el cuello.
+      lid.position.set(side * 3.5, 10, 22);
+      lid.scale.set(100, 0.1, 100);
       lid.userData.agentId = agentId;
       head.add(lid);
       eyelids.push(lid);
@@ -145,12 +154,14 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
 
   function updateBlink(dt) {
     if (!eyelids.length) return;
+    const closed = 100;
+    const open = 0.1;
     if (blinkLeft > 0) {
       blinkLeft -= dt;
-      eyelids.forEach((lid) => { lid.scale.y = 1; });
+      eyelids.forEach((lid) => { lid.scale.y = closed; });
       return;
     }
-    eyelids.forEach((lid) => { lid.scale.y = 0.001; });
+    eyelids.forEach((lid) => { lid.scale.y = open; });
     blinkIn -= dt;
     if (blinkIn <= 0) {
       blinkLeft = BLINK_HOLD;
