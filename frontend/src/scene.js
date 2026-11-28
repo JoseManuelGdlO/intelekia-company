@@ -197,6 +197,9 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
         accent: theme.accent,
         crowd: crowdFor(agent.id, department.id),
         lookId: agent.lookId,
+        onModelReady: (model) => model.traverse((o) => {
+          if (o.isMesh) pickables.push(o);
+        }),
       });
       character.setSeat(seat, route);
       people.set(agent.id, character);

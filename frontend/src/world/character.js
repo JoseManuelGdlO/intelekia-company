@@ -41,7 +41,7 @@ function angleDiff(a, b) {
  * conversación) se conserva igual que antes. `crowd` (opcional) le dice dónde están los demás y le
  * reparte lugares libres en la zona de café, para que nunca ocupen el mismo espacio.
  */
-export function createCharacter({ agentId, rng, accent, crowd = null, lookId = null }) {
+export function createCharacter({ agentId, rng, accent, crowd = null, lookId = null, onModelReady = () => {} }) {
   const root = new THREE.Group();
   root.userData.agentId = agentId;
 
@@ -78,6 +78,9 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
       mixer.update(0); // aplica la pose inicial del ciclo (se ve como un alto natural a medio paso)
       walkAction.paused = true;
     }
+    onModelReady(model);
+  }).catch((err) => {
+    console.error(`No se pudo cargar el look ${resolvedLookId} para ${agentId}:`, err.message);
   });
 
   const state = {
