@@ -44,8 +44,8 @@ test('sanitizeDepartments strips module and deps, keeping only id/label', () => 
       id: 'marketing',
       label: 'Marketing',
       agents: [
-        { id: 'buscador-tendencias', label: 'Buscador de Tendencias', retrato: null },
-        { id: 'publicador', label: 'Publicador', retrato: null },
+        { id: 'buscador-tendencias', label: 'Buscador de Tendencias', lookId: null },
+        { id: 'publicador', label: 'Publicador', lookId: null },
       ],
     },
   ]);
@@ -55,10 +55,10 @@ test('sanitizeDepartments strips module and deps, keeping only id/label', () => 
   assert.doesNotMatch(serialized, /secret\/path/);
 });
 
-test('sanitizeDepartments pasa la ruta del retrato cuando retratoDe la devuelve', () => {
-  const sanitized = sanitizeDepartments(FAKE_DEPARTMENTS, { retratoDe: (id) => (id === 'publicador' ? '/assets/retratos/publicador.png' : null) });
-  assert.equal(sanitized[0].agents[0].retrato, null);
-  assert.equal(sanitized[0].agents[1].retrato, '/assets/retratos/publicador.png');
+test('sanitizeDepartments pasa el lookId cuando lookIdDe lo devuelve', () => {
+  const sanitized = sanitizeDepartments(FAKE_DEPARTMENTS, { lookIdDe: (id) => (id === 'publicador' ? 3 : null) });
+  assert.equal(sanitized[0].agents[0].lookId, null);
+  assert.equal(sanitized[0].agents[1].lookId, 3);
 });
 
 test('departments handler responds with the sanitized departments list', () => {
