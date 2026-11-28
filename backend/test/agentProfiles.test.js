@@ -47,32 +47,39 @@ test('getProfile de un agente base lee su archivo de rol', () => {
   assert.equal(profile.autonomous, null);
 });
 
-test('getProfile incluye apariencia vacía y retrato null por defecto', () => {
+test('getProfile incluye lookId null por defecto', () => {
   const { profiles } = setup();
   const profile = profiles.getProfile('publicador');
-  assert.deepEqual(profile.apariencia, { genero: '', cabello: '', rostro: '', ropa: '' });
-  assert.equal(profile.retrato, null);
+  assert.equal(profile.lookId, null);
 });
 
-test('updateProfile guarda apariencia y la devuelve en getProfile', () => {
+test('setLook escribe directo y lookOf/getProfile lo reflejan', () => {
   const { profiles } = setup();
-  const saved = profiles.updateProfile('publicador', { apariencia: { genero: 'mujer', cabello: 'corto', rostro: 'lentes', ropa: 'blazer' } });
-  assert.deepEqual(saved.apariencia, { genero: 'mujer', cabello: 'corto', rostro: 'lentes', ropa: 'blazer' });
-  assert.deepEqual(profiles.getProfile('publicador').apariencia, saved.apariencia);
+  assert.equal(profiles.lookOf('publicador'), null);
+  profiles.setLook('publicador', 7);
+  assert.equal(profiles.lookOf('publicador'), 7);
+  assert.equal(profiles.getProfile('publicador').lookId, 7);
 });
 
-test('updateProfile rechaza apariencia inválida sin escribir nada', () => {
+test('setLook rechaza valores fuera de rango o no enteros', () => {
   const { profiles } = setup();
-  assert.throws(() => profiles.updateProfile('publicador', { apariencia: 'no-objeto' }), /apariencia debe ser un objeto/);
-  assert.deepEqual(profiles.getProfile('publicador').apariencia, { genero: '', cabello: '', rostro: '', ropa: '' });
+  assert.throws(() => profiles.setLook('publicador', -1), /lookId debe ser un entero entre 0 y 11/);
+  assert.throws(() => profiles.setLook('publicador', 12), /lookId debe ser un entero entre 0 y 11/);
+  assert.throws(() => profiles.setLook('publicador', 2.5), /lookId debe ser un entero entre 0 y 11/);
+  assert.throws(() => profiles.setLook('publicador', 'tres'), /lookId debe ser un entero entre 0 y 11/);
+  assert.equal(profiles.lookOf('publicador'), null);
 });
 
-test('setRetrato escribe directo sin pasar por updateProfile y retratoOf lo lee', () => {
+test('setLook en un agente desconocido lanza error', () => {
   const { profiles } = setup();
-  assert.equal(profiles.retratoOf('publicador'), null);
-  profiles.setRetrato('publicador', { ruta: '/assets/retratos/publicador.png', actualizadoEn: '2026-11-27T20:00:00.000Z' });
-  assert.deepEqual(profiles.retratoOf('publicador'), { ruta: '/assets/retratos/publicador.png', actualizadoEn: '2026-11-27T20:00:00.000Z' });
-  assert.deepEqual(profiles.getProfile('publicador').retrato, { ruta: '/assets/retratos/publicador.png', actualizadoEn: '2026-11-27T20:00:00.000Z' });
+  assert.throws(() => profiles.setLook('no-existe', 0), /Agente desconocido/);
+});
+
+test('updateProfile ya no acepta apariencia (el campo se ignora silenciosamente)', () => {
+  const { profiles } = setup();
+  const saved = profiles.updateProfile('publicador', { apariencia: { genero: 'mujer' } });
+  assert.equal(saved.apariencia, undefined);
+  assert.equal(saved.lookId, null);
 });
 
 test('editar el rol de un agente base reescribe su archivo .md', () => {

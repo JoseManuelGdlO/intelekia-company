@@ -11,6 +11,7 @@ const MAX_CONTENIDO = 20000;
 const MAX_MEMORIA_INYECTADA = 4000;
 const MAX_ENTRADA_MEMORIA = 2000;
 const MAX_CICLO_HORAS = 720; // 30 días
+const TOTAL_LOOKS = 12;
 
 function tail(text, max) {
   return text.length > max ? `…${text.slice(-max)}` : text;
@@ -93,33 +94,20 @@ function createAgentProfiles({
     return Object.fromEntries(HERRAMIENTAS.map((h) => [h, saved[h] === true]));
   }
 
-  const APARIENCIA_CAMPOS = ['genero', 'cabello', 'rostro', 'ropa'];
-  const MAX_APARIENCIA_CAMPO = 200;
-
-  function aparienciaOf(agentId) {
-    const saved = readAll()[agentId]?.apariencia || {};
-    return Object.fromEntries(APARIENCIA_CAMPOS.map((c) => [c, typeof saved[c] === 'string' ? saved[c] : '']));
+  function lookOf(agentId) {
+    const saved = readAll()[agentId]?.lookId;
+    return typeof saved === 'number' && Number.isInteger(saved) && saved >= 0 && saved < TOTAL_LOOKS ? saved : null;
   }
 
-  function retratoOf(agentId) {
-    return readAll()[agentId]?.retrato || null;
-  }
-
-  function normalizeApariencia(apariencia) {
-    if (!apariencia || typeof apariencia !== 'object' || Array.isArray(apariencia)) {
-      throw new Error('apariencia debe ser un objeto, ej. { "genero": "mujer", "cabello": "corto" }');
-    }
-    return Object.fromEntries(
-      APARIENCIA_CAMPOS.map((c) => [c, typeof apariencia[c] === 'string' ? apariencia[c].trim().slice(0, MAX_APARIENCIA_CAMPO) : ''])
-    );
-  }
-
-  function setRetrato(agentId, retrato) {
+  function setLook(agentId, lookId) {
     requireAgent(agentId);
+    if (!Number.isInteger(lookId) || lookId < 0 || lookId >= TOTAL_LOOKS) {
+      throw new Error(`lookId debe ser un entero entre 0 y ${TOTAL_LOOKS - 1}`);
+    }
     const all = readAll();
-    all[agentId] = { ...all[agentId], retrato };
+    all[agentId] = { ...all[agentId], lookId };
     writeAll(all);
-    return retrato;
+    return lookId;
   }
 
   /**
@@ -259,8 +247,7 @@ function createAgentProfiles({
       autonomous: agent.isCustom ? Boolean(agent.autonomous) : null,
       skills: skillsOf(agentId),
       herramientas: herramientasOf(agentId),
-      apariencia: aparienciaOf(agentId),
-      retrato: retratoOf(agentId),
+      lookId: lookOf(agentId),
       instalados: instaladosOf(agentId),
       ciclo: agent.isCustom && !agent.autonomous ? null : cicloOf(agentId),
       autonomia: autonomiaOf(agentId),
@@ -271,7 +258,7 @@ function createAgentProfiles({
     };
   }
 
-  function updateProfile(agentId, { rol, label, autonomous, skills, herramientas, cicloHoras, instalados, autonomia, plantilla, apariencia } = {}) {
+  function updateProfile(agentId, { rol, label, autonomous, skills, herramientas, cicloHoras, instalados, autonomia, plantilla } = {}) {
     const { agent } = requireAgent(agentId);
     // Validar todo antes de escribir nada.
     if (rol !== undefined && (typeof rol !== 'string' || !rol.trim())) throw new Error('El rol no puede quedar vacío');
@@ -289,7 +276,6 @@ function createAgentProfiles({
     }
     const normalizedSkills = skills !== undefined ? normalizeSkills(skills) : undefined;
     const normalizedHerramientas = herramientas !== undefined ? normalizeHerramientas(herramientas) : undefined;
-    const normalizedApariencia = apariencia !== undefined ? normalizeApariencia(apariencia) : undefined;
     const normalizedInstalados = instalados !== undefined ? normalizeInstalados(instalados) : undefined;
     if (autonomia !== undefined && !AUTONOMIAS.includes(autonomia)) {
       throw new Error('autonomia debe ser "autonomo" o "supervisado"');
@@ -316,13 +302,12 @@ function createAgentProfiles({
       fs.writeFileSync(agent.deps.plantillaPath, plantilla);
     }
 
-    if (normalizedSkills !== undefined || normalizedHerramientas !== undefined || normalizedInstalados !== undefined || cicloHoras !== undefined || autonomia !== undefined || normalizedApariencia !== undefined) {
+    if (normalizedSkills !== undefined || normalizedHerramientas !== undefined || normalizedInstalados !== undefined || cicloHoras !== undefined || autonomia !== undefined) {
       const all = readAll();
       all[agentId] = { ...all[agentId] };
       if (normalizedSkills !== undefined) all[agentId].skills = normalizedSkills;
       if (normalizedHerramientas !== undefined) all[agentId].herramientas = normalizedHerramientas;
       if (normalizedInstalados !== undefined) all[agentId].instalados = normalizedInstalados;
-      if (normalizedApariencia !== undefined) all[agentId].apariencia = normalizedApariencia;
       if (cicloHoras === null) delete all[agentId].cicloHoras; // volver al valor por defecto
       else if (cicloHoras !== undefined) all[agentId].cicloHoras = Math.round(Number(cicloHoras) * 100) / 100;
       if (autonomia !== undefined) all[agentId].autonomia = autonomia;
@@ -356,7 +341,7 @@ function createAgentProfiles({
     return extra.length ? [...messages.slice(0, 1), ...extra, ...messages.slice(1)] : messages;
   }
 
-  return { getProfile, updateProfile, hasTool, instaladosOf, cicloOf, autonomiaOf, getMemory, setMemory, remember, compressMemory, decorate, retratoOf, setRetrato, TIPOS, HERRAMIENTAS };
+  return { getProfile, updateProfile, hasTool, instaladosOf, cicloOf, autonomiaOf, getMemory, setMemory, remember, compressMemory, decorate, lookOf, setLook, TIPOS, HERRAMIENTAS };
 }
 
-module.exports = { createAgentProfiles, TIPOS, HERRAMIENTAS, MAX_CONTENIDO, AUTONOMIAS };
+module.exports = { createAgentProfiles, TIPOS, HERRAMIENTAS, MAX_CONTENIDO, AUTONOMIAS, TOTAL_LOOKS };
