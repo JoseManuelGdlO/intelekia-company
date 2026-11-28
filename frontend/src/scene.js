@@ -216,7 +216,7 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
       tag.position.set(0, 1.85, 0);
       character.root.add(tag);
 
-      character.root.traverse((o) => (o.isMesh || o.isSprite) && pickables.push(o));
+      character.root.traverse((o) => o.isMesh && pickables.push(o));
       pickTargets.forEach((obj) => obj.traverse((o) => o.isMesh && pickables.push(o)));
 
       agents[agent.id] = {
