@@ -133,12 +133,12 @@ export function createPanel({ onSend, onForzar, onClose, onEdit, onActividadPagi
   let currentAgentId = null;
   let currentLabel = '';
 
-  function open(agentId, label, agentStatus, accent, retratoRuta) {
+  function open(agentId, label, agentStatus, accent, lookId) {
     currentAgentId = agentId;
     currentLabel = label;
     title.textContent = label;
-    if (retratoRuta) {
-      avatar.innerHTML = `<img src="${retratoRuta}" alt="" />`;
+    if (lookId !== null && lookId !== undefined) {
+      avatar.innerHTML = `<img src="/assets/personajes/look-${String(lookId).padStart(2, '0')}-thumb.png" alt="" />`;
     } else {
       avatar.innerHTML = '';
       avatar.textContent = label.charAt(0).toUpperCase();

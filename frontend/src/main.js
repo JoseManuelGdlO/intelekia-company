@@ -46,7 +46,7 @@ const POR_PAGINA = 20;
 let latestStatus = {};
 const agentLabels = {};
 const agentAccents = {};
-const agentRetratos = {};
+const agentLooks = {};
 let scene = null;
 let departmentsList = [];
 let conversations = [];
@@ -90,9 +90,9 @@ const panel = createPanel({
 const perfilEditor = createPerfilEditor({
   accentOf: (departmentId) => hex(themeFor(departmentId, departmentsList.findIndex((d) => d.id === departmentId)).accent),
   onSaved: (perfil, { labelChanged }) => {
-    agentRetratos[perfil.id] = perfil.retrato?.ruta || null;
+    agentLooks[perfil.id] = typeof perfil.lookId === 'number' ? perfil.lookId : null;
     if (panel.getCurrentAgentId() === perfil.id) {
-      panel.open(perfil.id, perfil.label, latestStatus[perfil.id], agentAccents[perfil.id], perfil.retrato?.ruta || null);
+      panel.open(perfil.id, perfil.label, latestStatus[perfil.id], agentAccents[perfil.id], typeof perfil.lookId === 'number' ? perfil.lookId : null);
     }
     if (!labelChanged) return;
     agentLabels[perfil.id] = perfil.label;
@@ -607,7 +607,7 @@ function abrirTrabajador(agentId) {
   escenas?.marcarTrabajador(agentId);
   scene.setSelected(agentId);
   scene.focusAgent(agentId);
-  panel.open(agentId, agentLabels[agentId] || agentId, latestStatus[agentId], agentAccents[agentId], agentRetratos[agentId]);
+  panel.open(agentId, agentLabels[agentId] || agentId, latestStatus[agentId], agentAccents[agentId], agentLooks[agentId]);
   seguirTeam(agentId);
   seguirActividad(agentId);
   mostrarRevisionesPR(agentId);
@@ -632,7 +632,7 @@ async function bootstrap() {
     department.agents.forEach((agent) => {
       agentLabels[agent.id] = agent.label;
       agentAccents[agent.id] = accent;
-      agentRetratos[agent.id] = agent.retrato || null;
+      agentLooks[agent.id] = typeof agent.lookId === 'number' ? agent.lookId : null;
     });
   });
 

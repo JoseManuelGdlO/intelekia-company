@@ -339,23 +339,17 @@
         </section>
 
         <section class="perfil-pane" data-pane="apariencia">
-          <p class="perfil-help">Cómo se ve este trabajador en la oficina 3D. Describe sus rasgos y genera su retrato
-            con IA (Higgsfield) — cada clic en "Generar retrato" gasta un crédito de tu cuenta.</p>
-          <div id="perfil-retrato-preview" class="perfil-retrato-preview"></div>
-          <label class="perfil-field">
-            <span>Género</span>
-            <select id="apariencia-genero">
-              <option value="mujer">Mujer</option>
-              <option value="hombre">Hombre</option>
-              <option value="no binario">No binario</option>
-            </select>
-          </label>
-          <label class="perfil-field"><span>Cabello</span><input id="apariencia-cabello" type="text" maxlength="200" placeholder="ej. corto y castaño" /></label>
-          <label class="perfil-field"><span>Rostro</span><input id="apariencia-rostro" type="text" maxlength="200" placeholder="ej. piel morena, lentes" /></label>
-          <label class="perfil-field"><span>Ropa</span><input id="apariencia-ropa" type="text" maxlength="200" placeholder="ej. blazer verde, blusa blanca" /></label>
+          <p class="perfil-help">Cómo se ve este trabajador en la oficina 3D. Navega entre los looks
+            disponibles con las flechas y guarda el que más le quede.</p>
+          <div id="look-preview" class="perfil-retrato-preview"></div>
+          <div class="perfil-actions" style="justify-content: center; gap: 16px;">
+            <button id="look-prev" class="btn ghost" aria-label="Look anterior">←</button>
+            <span id="look-label" class="muted"></span>
+            <button id="look-next" class="btn ghost" aria-label="Look siguiente">→</button>
+          </div>
           <div class="perfil-actions">
-            <span id="apariencia-result" class="muted"></span>
-            <button id="apariencia-generar" class="btn primary">Generar retrato</button>
+            <span id="look-result" class="muted"></span>
+            <button id="look-guardar" class="btn primary">Guardar look</button>
           </div>
         </section>
         <div id="perfil-toast"></div>

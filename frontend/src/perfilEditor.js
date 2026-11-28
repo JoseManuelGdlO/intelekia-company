@@ -1,8 +1,9 @@
-import { fetchPerfil, savePerfil, fetchMemoria, saveMemoria, comprimirMemoria, fetchBaseDatosEstado, probarBaseDatos, fetchConsultasBD, fetchCorreoEstado, saveCorreoConfig, probarCorreo, fetchCorreos, fetchCiclos, fetchInstalables, instalarSkill, quitarSkillInstalada, instalarPlugin, probarPlugin, quitarPlugin, generarRetrato } from './api.js';
+import { fetchPerfil, savePerfil, fetchMemoria, saveMemoria, comprimirMemoria, fetchBaseDatosEstado, probarBaseDatos, fetchConsultasBD, fetchCorreoEstado, saveCorreoConfig, probarCorreo, fetchCorreos, fetchCiclos, fetchInstalables, instalarSkill, quitarSkillInstalada, instalarPlugin, probarPlugin, quitarPlugin, guardarLook } from './api.js';
 import { fechaCorta } from './fechas.js';
 import { icon } from './icons.js';
 
 const TIPO_LABELS = { skill: 'Skill', plugin: 'Plugin', documento: 'Documento' };
+const TOTAL_LOOKS = 12;
 
 function $(id) {
   return document.getElementById(id);
@@ -161,8 +162,8 @@ export function createPerfilEditor({ accentOf, onSaved }) {
     $('perfil-title').textContent = perfil.label;
     $('perfil-sub').textContent = `${perfil.departmentLabel} · ${isCustom ? 'Trabajador a la medida' : 'Agente base'}`;
     const avatar = $('perfil-avatar');
-    if (perfil.retrato?.ruta) {
-      avatar.innerHTML = `<img src="${perfil.retrato.ruta}" alt="" />`;
+    if (perfil.lookId !== null && perfil.lookId !== undefined) {
+      avatar.innerHTML = `<img src="/assets/personajes/look-${String(perfil.lookId).padStart(2, '0')}-thumb.png" alt="" />`;
       avatar.style.background = 'transparent';
     } else {
       avatar.textContent = perfil.label.charAt(0).toUpperCase();
@@ -183,46 +184,35 @@ export function createPerfilEditor({ accentOf, onSaved }) {
       : 'Se guarda en su archivo de rol (departamentos/…/agentes). Ojo: si pide un formato de salida específico, consérvalo.';
   }
 
-  function renderRetratoPreview() {
-    const box = $('perfil-retrato-preview');
-    box.innerHTML = '';
-    if (perfil.retrato?.ruta) {
-      const img = document.createElement('img');
-      img.src = perfil.retrato.ruta;
-      img.alt = `Retrato de ${perfil.label}`;
-      box.appendChild(img);
-    } else {
-      box.textContent = 'Todavía no tiene retrato generado.';
-    }
+  let lookEnEdicion = 0;
+
+  function renderLookPreview() {
+    const box = $('look-preview');
+    box.innerHTML = `<img src="/assets/personajes/look-${String(lookEnEdicion).padStart(2, '0')}-thumb.png" alt="Look ${lookEnEdicion + 1}" />`;
+    $('look-label').textContent = `Look ${lookEnEdicion + 1} de ${TOTAL_LOOKS}`;
   }
 
   function fillApariencia() {
-    $('apariencia-genero').value = perfil.apariencia.genero || 'mujer';
-    $('apariencia-cabello').value = perfil.apariencia.cabello || '';
-    $('apariencia-rostro').value = perfil.apariencia.rostro || '';
-    $('apariencia-ropa').value = perfil.apariencia.ropa || '';
-    $('apariencia-result').textContent = '';
-    renderRetratoPreview();
+    lookEnEdicion = typeof perfil.lookId === 'number' ? perfil.lookId : 0;
+    $('look-result').textContent = '';
+    renderLookPreview();
   }
 
-  async function generarRetratoClick() {
-    const button = $('apariencia-generar');
+  function cambiarLook(delta) {
+    lookEnEdicion = (lookEnEdicion + delta + TOTAL_LOOKS) % TOTAL_LOOKS;
+    renderLookPreview();
+  }
+
+  async function guardarLookClick() {
+    const button = $('look-guardar');
     setBusy(button, true);
-    $('apariencia-result').textContent = 'Generando… puede tardar hasta un minuto.';
     try {
-      const apariencia = {
-        genero: $('apariencia-genero').value,
-        cabello: $('apariencia-cabello').value,
-        rostro: $('apariencia-rostro').value,
-        ropa: $('apariencia-ropa').value,
-      };
-      perfil = await generarRetrato(agentId, apariencia);
-      renderRetratoPreview();
-      $('apariencia-result').textContent = '✓ Retrato generado';
-      fillRol(); // refresca el avatar (#perfil-avatar) con la imagen nueva
+      perfil = await guardarLook(agentId, lookEnEdicion);
+      $('look-result').textContent = '✓ Look guardado';
+      fillRol(); // refresca el avatar (#perfil-avatar) con el nuevo look
       onSaved?.(perfil, { labelChanged: false });
     } catch (err) {
-      $('apariencia-result').textContent = `✕ ${err.message}`;
+      $('look-result').textContent = `✕ ${err.message}`;
     } finally {
       setBusy(button, false);
     }
@@ -788,7 +778,9 @@ export function createPerfilEditor({ accentOf, onSaved }) {
   });
   $('perfil-rol-save').addEventListener('click', saveRol);
   $('perfil-tools-save').addEventListener('click', saveTools);
-  $('apariencia-generar').addEventListener('click', generarRetratoClick);
+  $('look-prev').addEventListener('click', () => cambiarLook(-1));
+  $('look-next').addEventListener('click', () => cambiarLook(1));
+  $('look-guardar').addEventListener('click', guardarLookClick);
   $('bd-probar').addEventListener('click', testDb);
   $('bd-log-reload').addEventListener('click', async () => renderLog(await fetchConsultasBD({ agentId }).catch(() => [])));
   $('bd-activa').addEventListener('change', () => {

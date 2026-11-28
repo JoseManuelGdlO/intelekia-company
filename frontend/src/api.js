@@ -104,12 +104,12 @@ export async function savePerfil(agentId, patch) {
   );
 }
 
-export async function generarRetrato(agentId, apariencia) {
+export async function guardarLook(agentId, lookId) {
   return jsonOrThrow(
-    await fetch(`${PERFILES_URL}/${encodeURIComponent(agentId)}/retrato`, {
+    await fetch(`${PERFILES_URL}/${encodeURIComponent(agentId)}/look`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apariencia }),
+      body: JSON.stringify({ lookId }),
     })
   );
 }
