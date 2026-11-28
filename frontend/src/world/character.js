@@ -81,11 +81,9 @@ function angleDiff(a, b) {
 }
 
 /**
- * Persona representada con un modelo 3D real (uno de los 12 looks del catálogo de Meshy.ai, cada
- * uno con su propia animación de caminar ya incluida). Toda la lógica de movimiento y de estados
- * (caminar a la zona de café y volver, esquivar a los demás, anillo de estatus, hover/selección,
- * conversación) se conserva igual que antes. `crowd` (opcional) le dice dónde están los demás y le
- * reparte lugares libres en la zona de café, para que nunca ocupen el mismo espacio.
+ * Persona con un solo cuerpo riggeado. Los 12 looks son texturas sobre esa malla
+ * y comparten los clips Sit, Walk e Idle. La lógica de movimiento (café, esquivar,
+ * anillo, hover, conversación) se conserva. `crowd` reparte los lugares del café.
  */
 export function createCharacter({ agentId, rng, accent, crowd = null, lookId = null, onModelReady = () => {} }) {
   const root = new THREE.Group();
