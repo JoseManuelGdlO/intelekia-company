@@ -16,12 +16,32 @@ const loader = new GLTFLoader();
 // Una sola carga de red por look, sin importar cuántos agentes lo compartan.
 const lookCache = new Map();
 
+/**
+ * Meshy/Blender exporta el esqueleto con escala 0.01 (centímetros → metros) pero la malla
+ * ya viene en metros (0–1.7). Esa escala se aplica otra vez sobre el mesh y el cuerpo queda
+ * de ~1.7 cm, invisible junto a los escritorios. Se cancela solo en la malla: los huesos
+ * deben conservar el 0.01 porque sus traslaciones siguen en centímetros.
+ */
+function correctArmatureScale(root) {
+  root.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const parentScale = o.parent?.scale.x || 1;
+    if (parentScale > 0 && parentScale < 0.5) o.scale.setScalar(1 / parentScale);
+    o.frustumCulled = false;
+  });
+}
+
 function loadLook(lookId) {
   if (!lookCache.has(lookId)) {
     const url = `/assets/personajes/look-${String(lookId).padStart(2, '0')}.glb`;
     lookCache.set(
       lookId,
-      new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject))
+      new Promise((resolve, reject) => {
+        loader.load(url, (gltf) => {
+          correctArmatureScale(gltf.scene);
+          resolve(gltf);
+        }, undefined, reject);
+      })
     );
   }
   return lookCache.get(lookId);
