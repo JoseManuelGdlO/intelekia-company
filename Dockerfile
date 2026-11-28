@@ -17,9 +17,6 @@ WORKDIR /app
 COPY backend/package.json backend/package-lock.json backend/
 RUN cd backend && npm ci --omit=dev && npm cache clean --force
 
-# CLI de Higgsfield para los retratos de los personajes (ver backend/lib/higgsfieldClient.js).
-RUN npm i -g @higgsfield/cli
-
 # Código, frontend, roles de los departamentos y contexto de negocio.
 COPY . .
 
