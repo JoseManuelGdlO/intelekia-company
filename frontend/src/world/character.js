@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { BLINK_HOLD, blinkDelay, clipForMode } from './personajeAnim.mjs';
 import { keepDynamic, mergeStatic } from './optimize.js';
 
 const WALK_SPEED = 1.15;
@@ -13,8 +14,6 @@ const DETOURS = [-0.6, 0.6, -1.15, 1.15];
 const HALF_PI = Math.PI / 2;
 
 const loader = new GLTFLoader();
-// Una sola carga de red por look, sin importar cuántos agentes lo compartan.
-const lookCache = new Map();
 
 /**
  * Meshy/Blender exporta el esqueleto con escala 0.01 (centímetros → metros) pero la malla
@@ -31,20 +30,42 @@ function correctArmatureScale(root) {
   });
 }
 
-function loadLook(lookId) {
-  if (!lookCache.has(lookId)) {
-    const url = `/assets/personajes/look-${String(lookId).padStart(2, '0')}.glb`;
-    lookCache.set(
-      lookId,
-      new Promise((resolve, reject) => {
-        loader.load(url, (gltf) => {
-          correctArmatureScale(gltf.scene);
-          resolve(gltf);
-        }, undefined, reject);
-      })
-    );
+const BASE_URL = '/assets/personajes/base.glb';
+let basePromise = null;
+
+function loadBase() {
+  if (!basePromise) {
+    basePromise = new Promise((resolve, reject) => {
+      loader.load(BASE_URL, (gltf) => {
+        correctArmatureScale(gltf.scene);
+        resolve(gltf);
+      }, undefined, reject);
+    });
   }
-  return lookCache.get(lookId);
+  return basePromise;
+}
+
+const textureLoader = new THREE.TextureLoader();
+
+function applyLook(model, lookId) {
+  const id = Number.isInteger(lookId) ? lookId : 0;
+  const urlFor = (n) => `/assets/personajes/look-${String(n).padStart(2, '0')}.png`;
+  const paint = (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.flipY = false;
+    model.traverse((o) => {
+      if (o.name === 'parpado' || !o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m || !m.map) return;
+        m.map = tex;
+        m.needsUpdate = true;
+      });
+    });
+  };
+  textureLoader.load(urlFor(id), paint, undefined, () => {
+    if (id !== 0) textureLoader.load(urlFor(0), paint);
+  });
 }
 
 function angleDiff(a, b) {
@@ -81,27 +102,61 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
   // fusiona con mergeStatic (isSkinnedMesh queda siempre excluido), así que no hace falta volver
   // a llamarlo después de agregarlo.
   let mixer = null;
-  let walkAction = null;
+  const actions = {};
+  let present = new Set();
+  let currentClip = null;
+  const warned = new Set();
+  const eyelids = [];
+  let blinkIn = blinkDelay(rng);
+  let blinkLeft = 0;
   const resolvedLookId = Number.isInteger(lookId) ? lookId : 0;
-  loadLook(resolvedLookId).then((gltf) => {
-    const model = SkeletonUtils.clone(gltf.scene);
-    model.userData.agentId = agentId;
-    model.traverse((o) => {
-      if (o.isMesh) o.userData.agentId = agentId;
-    });
-    root.add(model);
-    const clip = gltf.animations[0];
-    if (clip) {
-      mixer = new THREE.AnimationMixer(model);
-      walkAction = mixer.clipAction(clip);
-      walkAction.play();
-      mixer.update(0); // aplica la pose inicial del ciclo (se ve como un alto natural a medio paso)
-      walkAction.paused = true;
+
+  function playClip(name) {
+    let next = name;
+    if (!actions[next]) {
+      if (!warned.has(next)) {
+        warned.add(next);
+        console.error(`Clip ${next} no está en base.glb`);
+      }
+      next = 'Idle';
     }
-    onModelReady(model);
-  }).catch((err) => {
-    console.error(`No se pudo cargar el look ${resolvedLookId} para ${agentId}:`, err.message);
-  });
+    if (!actions[next] || currentClip === next) return;
+    actions[next].reset().fadeIn(0.25).play();
+    if (currentClip && actions[currentClip]) actions[currentClip].fadeOut(0.25);
+    currentClip = next;
+  }
+
+  function attachEyelids(model) {
+    let head = null;
+    model.traverse((o) => {
+      if (o.isBone && o.name === 'Head') head = o;
+    });
+    if (!head) return;
+    const mat = new THREE.MeshBasicMaterial({ color: 0x3a2a24 });
+    for (const side of [-1, 1]) {
+      const lid = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.025), mat);
+      lid.name = 'parpado';
+      lid.position.set(side * 0.035, 0.08, 0.06);
+      lid.userData.agentId = agentId;
+      head.add(lid);
+      eyelids.push(lid);
+    }
+  }
+
+  function updateBlink(dt) {
+    if (!eyelids.length) return;
+    if (blinkLeft > 0) {
+      blinkLeft -= dt;
+      eyelids.forEach((lid) => { lid.scale.y = 1; });
+      return;
+    }
+    eyelids.forEach((lid) => { lid.scale.y = 0.001; });
+    blinkIn -= dt;
+    if (blinkIn <= 0) {
+      blinkLeft = BLINK_HOLD;
+      blinkIn = blinkDelay(rng);
+    }
+  }
 
   const state = {
     status: 'idle',
@@ -119,6 +174,26 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
     selected: false,
     waited: 0,
   };
+
+  loadBase().then((gltf) => {
+    const model = SkeletonUtils.clone(gltf.scene);
+    model.userData.agentId = agentId;
+    model.traverse((o) => {
+      if (o.isMesh) o.userData.agentId = agentId;
+    });
+    attachEyelids(model);
+    applyLook(model, resolvedLookId);
+    root.add(model);
+    mixer = new THREE.AnimationMixer(model);
+    present = new Set(gltf.animations.map((clip) => clip.name));
+    gltf.animations.forEach((clip) => {
+      actions[clip.name] = mixer.clipAction(clip);
+    });
+    playClip(clipForMode(state.mode, present));
+    onModelReady(model);
+  }).catch((err) => {
+    console.error(`No se pudo cargar base.glb para ${agentId}:`, err.message);
+  });
 
   function setSeat(position, route) {
     state.seat.copy(position);
@@ -301,11 +376,11 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
     const s = state.selected ? 1.25 : state.hovered ? 1.15 : 1;
     ring.scale.setScalar(ring.scale.x + (s - ring.scale.x) * f);
 
-    if (walkAction) {
-      const isWalking = state.mode === 'walking';
-      walkAction.paused = !isWalking;
-      if (isWalking) mixer.update(dt);
+    if (mixer) {
+      playClip(clipForMode(state.mode, present));
+      mixer.update(dt);
     }
+    updateBlink(dt);
   }
 
   return {
