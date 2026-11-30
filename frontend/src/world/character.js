@@ -178,6 +178,7 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
     timer: 0,
     spotTime: 0,
     targetYaw: 0,
+    seatYaw: 0,
     nextOutingAt: 8 + rng() * 35,
     hovered: false,
     selected: false,
@@ -204,11 +205,13 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
     console.error(`No se pudo cargar base.glb para ${agentId}:`, err.message);
   });
 
-  function setSeat(position, route) {
+  function setSeat(position, route, yaw = 0) {
     state.seat.copy(position);
     state.route = route;
+    state.seatYaw = yaw;
+    state.targetYaw = yaw;
     root.position.copy(position);
-    root.rotation.y = 0;
+    root.rotation.y = yaw;
   }
 
   function setStatus(status) {
@@ -315,7 +318,7 @@ export function createCharacter({ agentId, rng, accent, crowd = null, lookId = n
             if (state.returning) {
               state.mode = 'toSit';
               state.timer = 0.8;
-              state.targetYaw = 0;
+              state.targetYaw = state.seatYaw;
             } else {
               state.mode = 'atSpot';
               state.timer = 6 + Math.random() * 5;
