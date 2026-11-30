@@ -3,10 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { themeFor, hashString, seededRandom, hex } from './world/materials.js';
-import { buildRoom, computeRoomSize, WALL_T } from './world/room.js';
-import { buildDecorRoom } from './world/decor.js';
+import { buildOficina } from './world/oficina.js';
 import { createCharacter } from './world/character.js';
-import { createEntrance, createPlant } from './world/furniture.js';
 import { trimShadows } from './world/optimize.js';
 import { BRAND } from './world/brand.js';
 
@@ -24,48 +22,10 @@ export const STATUS_LABELS = {
   error: 'Error',
 };
 
-const CORRIDOR_W = 3.0;
-const MIN_ROOM_W = 9.5;
-const MIN_ROW_D = 7.0;
 const CLICK_DRAG_TOLERANCE = 6;
 
 function easeInOutCubic(x) {
   return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
-}
-
-/**
- * Planta de la oficina (vista desde arriba, el frente/entrada es +Z):
- *   Desarrollo | pasillo | Diseño
- *   Ventas     | pasillo | Dirección y Reuniones
- *                ENTRADA
- * Los departamentos que no estén en el plano se agregan en filas extra al fondo.
- */
-const PLANTA = [
-  { left: { dept: 'desarrollo', label: 'Desarrollo' }, right: { dept: 'marketing', label: 'Diseño' } },
-  { left: { dept: 'comercial', label: 'Ventas' }, right: { dept: 'administracion', label: 'Dirección y Reuniones' } },
-];
-
-/** Arma la cuadrícula de filas (del fondo al frente) con lo que cada lugar contiene. */
-function planLayout(departments) {
-  const byId = new Map(departments.map((d, index) => [d.id, { department: d, index }]));
-  const fill = (slot) => {
-    if (!slot) return null;
-    if (slot.decor) return { ...slot };
-    const found = byId.get(slot.dept);
-    return found ? { ...found, label: slot.label } : null;
-  };
-  const mapped = new Set(PLANTA.flatMap((r) => [r.left?.dept, r.right?.dept]).filter(Boolean));
-  const extras = departments.map((d, index) => ({ department: d, index })).filter(({ department }) => !mapped.has(department.id));
-  const extraRows = [];
-  for (let i = 0; i < extras.length; i += 2) extraRows.unshift({ left: extras[i], right: extras[i + 1] || null });
-  return [...extraRows, ...PLANTA.map((r) => ({ left: fill(r.left), right: fill(r.right) }))];
-}
-
-/** Tamaño mínimo que pide un lugar de la cuadrícula. */
-function slotSize(slot) {
-  if (!slot) return { width: 0, depth: 0 };
-  if (slot.decor) return { width: MIN_ROOM_W, depth: MIN_ROW_D };
-  return computeRoomSize(slot.department.agents.length);
 }
 
 /** Ajusta la cámara de sombras del sol para cubrir justo el edificio y la entrada. */
@@ -131,26 +91,6 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
 
-  // --- Planta: dos columnas de salas con un pasillo central ---
-  const rows = planLayout(departments);
-  const colW = { left: MIN_ROOM_W, right: MIN_ROOM_W };
-  rows.forEach((r) => ['left', 'right'].forEach((side) => {
-    colW[side] = Math.max(colW[side], slotSize(r[side]).width);
-  }));
-  const rowD = rows.map((r) => Math.max(MIN_ROW_D, slotSize(r.left).depth, slotSize(r.right).depth));
-  const totalDepth = rowD.reduce((acc, d) => acc + d + WALL_T, 0);
-  const bounds = {
-    minX: -CORRIDOR_W / 2 - colW.left - WALL_T,
-    maxX: CORRIDOR_W / 2 + colW.right + WALL_T,
-    minZ: -totalDepth / 2,
-    maxZ: totalDepth / 2,
-  };
-  const totalWidth = bounds.maxX - bounds.minX;
-  const maxDepth = totalDepth;
-  const midX = (bounds.minX + bounds.maxX) / 2;
-  const colCenter = { left: -CORRIDOR_W / 2 - colW.left / 2, right: CORRIDOR_W / 2 + colW.right / 2 };
-  const sideSign = { left: -1, right: 1 };
-
   const rooms = [];
   const agents = {};
   const pickables = [];
@@ -176,109 +116,85 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
     };
   }
 
-  const decorRooms = [];
-  function addDecor(opts) {
-    const room = buildDecorRoom(opts);
-    scene.add(room.group);
-    decorRooms.push(room);
-  }
+  const office = buildOficina(departments);
+  scene.add(office.group);
+  const bounds = office.shell;
+  const totalWidth = bounds.maxX - bounds.minX;
+  const maxDepth = bounds.maxZ - bounds.minZ;
+  const midX = (bounds.minX + bounds.maxX) / 2;
 
-  function buildDepartmentRoom({ department, index, label }, placement) {
-    const theme = themeFor(department.id, index);
-    const room = buildRoom({ department, theme, label, ...placement });
-    scene.add(room.group);
-    rooms.push({ id: department.id, ...room });
-    spotOwners.set(department.id, (room.spots || []).map((pos) => ({ pos, owner: null })));
-
-    room.seats.forEach(({ agent, seat, route, screen, led, pickTargets }) => {
-      const character = createCharacter({
-        agentId: agent.id,
-        rng: seededRandom(hashString(agent.id) ^ 0x9e3779b9),
-        accent: theme.accent,
-        crowd: crowdFor(agent.id, department.id),
-        lookId: agent.lookId,
-        onModelReady: (model) => model.traverse((o) => {
-          if (o.isMesh) pickables.push(o);
-        }),
-      });
-      character.setSeat(seat, route);
-      people.set(agent.id, character);
-      scene.add(character.root);
-
-      const tagEl = createAgentTag(agent.label, theme.accent);
-      tagEl.addEventListener('click', (e) => {
-        e.stopPropagation();
-        onAgentClick?.(agent.id);
-      });
-      tagEl.addEventListener('pointerenter', () => setHovered(agent.id));
-      tagEl.addEventListener('pointerleave', () => setHovered(null));
-      const tag = new CSS2DObject(tagEl);
-      tag.position.set(0, 1.85, 0);
-      character.root.add(tag);
-
-      character.root.traverse((o) => o.isMesh && pickables.push(o));
-      pickTargets.forEach((obj) => obj.traverse((o) => o.isMesh && pickables.push(o)));
-
-      agents[agent.id] = {
-        character,
-        screen,
-        led,
-        tagEl,
-        label: agent.label,
-        seat: seat.clone(),
-        accent: theme.accent,
-        status: 'idle',
-        bubbleKey: null,
-        talk: null,
-        department: department.id,
-      };
-    });
-  }
-
-  let zCursor = bounds.minZ;
-  const rowInfo = []; // para el recorrido virtual: centro de cada fila y qué hay a cada lado
-  rows.forEach((row, r) => {
-    const depth = rowD[r];
-    zCursor += WALL_T;
-    const centerZ = zCursor + depth / 2;
-    zCursor += depth;
-    rowInfo.push({ centerZ, left: Boolean(row.left), right: Boolean(row.right) });
-    ['left', 'right'].forEach((side) => {
-      const slot = row[side];
-      if (!slot) return;
-      const width = colW[side];
-      const centerX = colCenter[side];
-      const sx = sideSign[side];
-      if (slot.decor) {
-        addDecor({ tipo: slot.decor, label: slot.label, centerX, centerZ, width, depth, sideSign: sx });
-      } else {
-        buildDepartmentRoom(slot, { centerX, centerZ, width, depth, sideSign: sx });
-      }
+  office.islands.forEach((island) => {
+    rooms.push({
+      id: island.id,
+      center: new THREE.Vector3(island.center.x, 0, island.center.z),
+      width: island.width,
+      depth: island.depth,
+      update: () => {},
     });
   });
+  spotOwners.set('piso', office.spots.map((p) => ({ pos: new THREE.Vector3(p.x, 0, p.z), owner: null })));
 
-  // Pasillo central (piso azul claro como en el plano) con un par de plantas
-  const corridor = new THREE.Mesh(new THREE.BoxGeometry(CORRIDOR_W, 0.1, totalDepth), new THREE.MeshStandardMaterial({ color: 0xa9cfee, roughness: 0.6 }));
-  corridor.position.set(0, -0.052, 0);
-  corridor.receiveShadow = true;
-  scene.add(corridor);
-  const corridorRng = seededRandom(0x5a551110);
-  const rowEdges = rowD.map((_, r) => bounds.minZ + rowD.slice(0, r + 1).reduce((acc, d) => acc + d + WALL_T, 0));
-  [
-    [-CORRIDOR_W / 2 + 0.4, bounds.minZ + 0.6, 1.1],
-    [CORRIDOR_W / 2 - 0.4, rowEdges[rows.length - 2] ?? 0, 1.0],
-    [-CORRIDOR_W / 2 + 0.4, bounds.maxZ - 0.6, 0.9],
-  ].forEach(([x, z, s]) => {
-    const plant = createPlant(corridorRng, s);
-    plant.group.position.set(x, 0, z);
-    scene.add(plant.group);
-    decorRooms.push({ update: plant.update });
+  const indexOf = new Map(departments.map((d, i) => [d.id, i]));
+  office.seats.forEach((seat) => {
+    const department = departments.find((d) => d.id === seat.departmentId);
+    const agent = department.agents.find((a) => a.id === seat.agentId);
+    const theme = themeFor(department.id, indexOf.get(department.id));
+    const character = createCharacter({
+      agentId: agent.id,
+      rng: seededRandom(hashString(agent.id) ^ 0x9e3779b9),
+      accent: theme.accent,
+      crowd: crowdFor(agent.id, 'piso'),
+      lookId: agent.lookId,
+      onModelReady: (model) => model.traverse((o) => {
+        if (o.isMesh) pickables.push(o);
+      }),
+    });
+    const posicion = new THREE.Vector3(seat.seat.x, 0, seat.seat.z);
+    const ruta = seat.route.map((p) => new THREE.Vector3(p.x, 0, p.z));
+    character.setSeat(posicion, ruta, seat.yaw);
+    people.set(agent.id, character);
+    scene.add(character.root);
+
+    const tagEl = createAgentTag(agent.label, theme.accent);
+    tagEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onAgentClick?.(agent.id);
+    });
+    tagEl.addEventListener('pointerenter', () => setHovered(agent.id));
+    tagEl.addEventListener('pointerleave', () => setHovered(null));
+    const tag = new CSS2DObject(tagEl);
+    tag.position.set(0, 1.85, 0);
+    character.root.add(tag);
+    character.root.traverse((o) => o.isMesh && pickables.push(o));
+
+    agents[agent.id] = {
+      character,
+      screen: seat.screen,
+      led: seat.led,
+      tagEl,
+      label: agent.label,
+      seat: posicion.clone(),
+      accent: theme.accent,
+      status: 'idle',
+      bubbleKey: null,
+      talk: null,
+      department: department.id,
+    };
   });
 
-  // Entrada con tapete y tótem de Intelekia, al frente del pasillo
-  const entrance = createEntrance();
-  entrance.position.set(0, 0, bounds.maxZ + 1.75);
-  scene.add(entrance);
+  office.ready.then((layout) => {
+    if (!layout) return;
+    layout.seats.forEach((seat) => {
+      const entry = agents[seat.agentId];
+      if (!entry) return;
+      entry.character.setSeat(
+        new THREE.Vector3(seat.seat.x, 0, seat.seat.z),
+        seat.route.map((p) => new THREE.Vector3(p.x, 0, p.z)),
+        seat.yaw,
+      );
+      entry.seat.copy(entry.character.root.position);
+    });
+  });
 
   // Piso exterior
   const ground = new THREE.Mesh(new THREE.CircleGeometry(Math.max(totalWidth, maxDepth) * 1.6 + 20, 48), new THREE.MeshStandardMaterial({ color: 0xcdd8d4, roughness: 0.95 }));
@@ -350,8 +266,14 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(pickables, false)[0];
-    return hit ? hit.object.userData.agentId : null;
+    const hit = raycaster.intersectObjects([office.group, ...pickables], true)[0];
+    if (!hit) return null;
+    let o = hit.object;
+    while (o) {
+      if (o.userData?.agentId) return o.userData.agentId;
+      o = o.parent;
+    }
+    return null;
   }
 
   function setHovered(agentId) {
@@ -477,29 +399,19 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
   const WALK_FOV = 62;
   let walk = null;
 
-  /** Ruta: entra por el frente, se asoma a cada sala (izquierda y derecha), llega al fondo y regresa. */
   function walkRoute() {
-    const ahead = (z, dir) => new THREE.Vector3(0, EYE - 0.05, z + dir * 6);
-    const into = (side, z) => new THREE.Vector3(colCenter[side], 0.9, z);
-    const steps = [];
-    const go = (z, dir) => steps.push({ pos: new THREE.Vector3(0, EYE, z), look: ahead(z, dir), walk: true });
-    const turn = (look, hold) => steps.push({ look, hold });
-    const entrada = bounds.maxZ + 2.6;
-    const fondo = bounds.minZ + 1.6;
-    steps.push({ pos: new THREE.Vector3(0, EYE, entrada), look: ahead(entrada, -1), hold: 1.5, snap: true });
-    // Del frente hacia el fondo: filas en orden inverso (rowInfo va del fondo al frente).
-    [...rowInfo].reverse().forEach((row) => {
-      const z = row.centerZ + 1.2; // un poco antes del marco de la puerta
-      go(z, -1);
-      if (row.left) turn(into('left', row.centerZ), 4.5);
-      if (row.right) turn(into('right', row.centerZ), 4.5);
-      turn(ahead(z, -1), 0.2);
-    });
-    go(fondo, -1);
-    turn(ahead(fondo, 1), 1.2); // media vuelta
-    go(entrada, 1);
-    turn(ahead(entrada, -1), 0.5);
-    return steps;
+    const { x, z0, z1 } = office.camera;
+    const pasos = [];
+    const mirar = (z) => new THREE.Vector3(x, 0.9, z);
+    pasos.push({ pos: new THREE.Vector3(x, EYE, z0), look: mirar(z1), hold: 1.5, snap: true });
+    pasos.push({ pos: new THREE.Vector3(x, EYE, z1), look: mirar(z1 - 4), walk: true });
+    for (const id of ['comercial', 'administracion', 'desarrollo', 'marketing']) {
+      const isla = office.islands.find((item) => item.id === id);
+      if (!isla) continue;
+      pasos.push({ look: new THREE.Vector3(isla.center.x, 0.9, isla.center.z), hold: 4.5 });
+    }
+    pasos.push({ pos: new THREE.Vector3(x, EYE, z0), look: mirar(z1), walk: true });
+    return pasos;
   }
 
   /**
@@ -793,7 +705,6 @@ export function createScene({ container, departments, onAgentClick, onWalkStoppe
       refreshTag(entry);
     });
     rooms.forEach((room) => room.update(t));
-    decorRooms.forEach((room) => room.update(t));
     updateTalks(t);
 
     if (!walk) controls.update();
