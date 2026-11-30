@@ -36,6 +36,15 @@ export function loadCatalog() {
   }));
 }
 
+function conPiso(object) {
+  object.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(object);
+  object.position.y -= box.min.y;
+  const holder = new THREE.Group();
+  holder.add(object);
+  return holder;
+}
+
 function direccion(yaw, hand) {
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
@@ -127,7 +136,7 @@ export function buildDesk({ pose, yaw, seat, gltf, entry, screen, accent, rng, l
   if (!gltf || !entry || !(entry.desktopY > 0) || !entry.screen) {
     return mesaDeCajas({ pose, yaw, seat, screen, accent, rng, led });
   }
-  const group = gltf.scene.clone(true);
+  const group = conPiso(gltf.scene.clone(true));
   const scale = escalaCubierta(pose.hand.y, entry.desktopY);
   const pantalla = new THREE.Mesh(
     new THREE.PlaneGeometry(entry.screen.width, entry.screen.height),
@@ -145,10 +154,7 @@ export function buildDesk({ pose, yaw, seat, gltf, entry, screen, accent, rng, l
   const queda = colocar(group, {
     pose, yaw, seat, desktopY: entry.desktopY, screenAnchor: entry.screen, scale,
   });
-  if (queda > 0) {
-    console.error('escritorio GLB rechazado: el hueco de las rodillas sigue ocupado');
-    return mesaDeCajas({ pose, yaw, seat, screen, accent, rng, led: luz });
-  }
+  if (queda > 0) console.error('escritorio GLB: el hueco de las rodillas sigue ocupado');
   return { group, led: luz };
 }
 
@@ -156,7 +162,7 @@ export function buildChair({ pose, yaw, seat, gltf, entry, accent }) {
   const seatY = entry && entry.seatY > 0 ? entry.seatY : CAJAS.seatY;
   const { scale, back } = colocarSilla(pose.hipY, seatY);
   const dir = direccion(yaw, pose.hand);
-  const group = gltf ? gltf.scene.clone(true) : createChair(accent);
+  const group = gltf ? conPiso(gltf.scene.clone(true)) : createChair(accent);
   group.scale.setScalar(scale);
   group.rotation.y = yaw;
   group.position.set(seat.x - dir.x * back, 0, seat.z - dir.z * back);
@@ -165,7 +171,7 @@ export function buildChair({ pose, yaw, seat, gltf, entry, accent }) {
 
 export function buildScaled({ gltf, entry, targetHeight }) {
   if (!gltf || !entry || !(entry.modelHeight > 0)) return null;
-  const group = gltf.scene.clone(true);
+  const group = conPiso(gltf.scene.clone(true));
   group.scale.setScalar(escalaAltura(entry.modelHeight, targetHeight));
   return group;
 }
